@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
+import { dashboard } from "../worker/src/dashboard.ts";
 import { after, before, test } from "node:test";
-import { workspace, shopPhone, callerPhone } from "./helpers/workspace.mjs";
+import {
+  workspace,
+  shopPhone,
+  callerPhone,
+  fixtureOwners,
+  fixturePassword,
+} from "./helpers/workspace.mjs";
 
 let app, id, invoice, bill;
 before(async () => {
@@ -14,17 +21,29 @@ async function ok(r) {
   assert.ok(r.ok, JSON.stringify(body));
   return body;
 }
-test("workspace requires the Cappy's signed Access application token", async () => {
+test("only a provisioned signed-in owner sees business records", async () => {
   assert.equal((await app.fetch("/api/customers", {}, false)).status, 401);
+  assert.deepEqual(await ok(await app.fetch("/api/session", {}, false)), {
+    owner: null,
+  });
+  assert.deepEqual(await ok(await app.fetch("/api/session")), {
+    owner: { email: fixtureOwners[0] },
+  });
+  assert.equal((await app.login("unlisted@example.test", fixturePassword)).status, 401);
+  assert.equal((await app.login(fixtureOwners[0], "incorrect")).status, 401);
   assert.equal(
     (
       await app.fetch(
-        "/api/settings",
-        { headers: { "Cf-Access-Jwt-Assertion": await app.token("another-app") } },
+        "/api/session/signup",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        },
         false,
       )
     ).status,
-    401,
+    404,
   );
   assert.equal(
     (
@@ -70,7 +89,11 @@ test("customer edits, typed estimate approval, and one-off cash payments persist
     )
   ).estimate;
   assert.equal(e.total_cents, 4235);
-  await ok(await app.send("/api/estimates/" + e.id + "/approve", { send_email: false }));
+  await ok(
+    await app.send("/api/estimates/" + e.id + "/approve", {
+      send_email: false,
+    }),
+  );
   const payload = {
     id: crypto.randomUUID(),
     description: "Electrical work",
@@ -88,7 +111,12 @@ test("customer edits, typed estimate approval, and one-off cash payments persist
   assert.equal(h.customer.notes, "Side entrance");
   assert.equal(h.invoices.length, 1);
   assert.equal(h.estimates[0].status, "approved");
-  assert.equal((await ok(await app.fetch("/api/dashboard"))).metrics.paid_month_cents, 12345);
+  const m = (await ok(await app.fetch("/api/dashboard"))).metrics;
+  assert.equal(m.paid_month_cents, 12345);
+  assert.equal(m.paid_today_cents, 12345);
+  assert.equal(m.paid_invoices, 1);
+  assert.equal(m.invoice_count, 1);
+  assert.equal(m.receivable_cents, 0);
 });
 test("legacy export replay preserves links, rejects a conflicting invoice, and never starts collection", async () => {
   const rows = [
@@ -110,8 +138,13 @@ test("legacy export replay preserves links, rejects a conflicting invoice, and n
   assert.equal(res.rejected, 1);
   assert.equal((await ok(await app.send("/api/imports/customers", { rows }))).skipped, 1);
   assert.equal(
-    (await ok(await app.send("/api/imports/customers", { rows: [{ ...rows[0], invoice: "4" }] })))
-      .rejected,
+    (
+      await ok(
+        await app.send("/api/imports/customers", {
+          rows: [{ ...rows[0], invoice: "4" }],
+        }),
+      )
+    ).rejected,
     1,
   );
   const bills = (await ok(await app.fetch("/api/billing"))).billing;
@@ -123,10 +156,18 @@ test("legacy export replay preserves links, rejects a conflicting invoice, and n
 test("signed Twilio intake links SMS, a call and an appointment to the existing customer", async () => {
   await ok(
     await app.send("/api/settings", {
-      receptionist: { phone: shopPhone, enabled: true, sms: true, appointments: true },
+      receptionist: {
+        phone: shopPhone,
+        enabled: true,
+        sms: true,
+        appointments: true,
+      },
     }),
   );
-  const s = { MessageSid: "SM" + "a".repeat(32), Body: "Can I book a visit on Friday?" },
+  const s = {
+      MessageSid: "SM" + "a".repeat(32),
+      Body: "Can I book a visit on Friday?",
+    },
     c = { CallSid: "CA" + "a".repeat(32) };
   assert.equal((await app.twilio("/twilio/sms", s, false)).status, 403);
   assert.equal((await app.twilio("/twilio/sms", { ...s, To: "+15550100999" })).status, 403);
@@ -135,7 +176,10 @@ test("signed Twilio intake links SMS, a call and an appointment to the existing 
   assert.match(await (await app.twilio("/twilio/voice", c)).text(), /<Gather/);
   assert.match(
     await (
-      await app.twilio("/twilio/voice/message", { ...c, SpeechResult: "Please call me back" })
+      await app.twilio("/twilio/voice/message", {
+        ...c,
+        SpeechResult: "Please call me back",
+      })
     ).text(),
     /<Say>/,
   );
@@ -183,7 +227,11 @@ test("one-time checkout retries reuse the session and only a signed paid event s
     again = await ok(await checkout());
   assert.equal(first.url, again.url);
   assert.equal(
-    (await app.send("/api/invoices/" + invoice + "/payment", { method: "cash" })).status,
+    (
+      await app.send("/api/invoices/" + invoice + "/payment", {
+        method: "cash",
+      })
+    ).status,
     409,
   );
   const s = [...app.sessions.values()].find((s) => s.metadata.entity_id === invoice);
@@ -196,14 +244,23 @@ test("one-time checkout retries reuse the session and only a signed paid event s
 test("subscription authorization, collection changes and repeated Stripe receipts use the same local schedule", async () => {
   bill = (
     await ok(
-      await app.send("/api/billing", { customer_id: id, amount_cents: 6000, interval: "monthly" }),
+      await app.send("/api/billing", {
+        customer_id: id,
+        amount_cents: 6000,
+        interval: "monthly",
+      }),
     )
   ).billing_id;
   assert.equal((await app.send("/api/billing/" + bill, { status: "active" }, "PATCH")).status, 409);
   await ok(await app.send("/api/billing/" + bill + "/activate", {}));
   assert.equal(
-    (await app.send("/api/billing", { customer_id: id, amount_cents: 5, interval: "monthly" }))
-      .status,
+    (
+      await app.send("/api/billing", {
+        customer_id: id,
+        amount_cents: 5,
+        interval: "monthly",
+      })
+    ).status,
     409,
   );
   const s = [...app.sessions.values()].find((x) => x.metadata.entity_id === bill);
@@ -211,10 +268,16 @@ test("subscription authorization, collection changes and repeated Stripe receipt
     id: "sub_fixture",
     metadata: s.metadata,
     status: "active",
-    items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 864000 }] },
+    items: {
+      data: [{ current_period_end: Math.floor(Date.now() / 1000) + 864000 }],
+    },
   };
   app.subscriptions.set(sub.id, sub);
-  Object.assign(s, { status: "complete", payment_status: "paid", subscription: sub.id });
+  Object.assign(s, {
+    status: "complete",
+    payment_status: "paid",
+    subscription: sub.id,
+  });
   await ok(await app.stripeEvent("checkout.session.completed", s));
   await ok(await app.send("/api/billing/" + bill, { status: "paused" }, "PATCH"));
   await ok(await app.send("/api/billing/" + bill, { status: "active" }, "PATCH"));
@@ -297,7 +360,11 @@ test("disabled reception and opt-out messages produce no automatic reply or CRM 
   const before = await app.db.prepare("SELECT count(*) n FROM reception").first();
   const opts = { MessageSid: "SM" + "c".repeat(32), Body: "STOP" };
   assert.doesNotMatch(await (await app.twilio("/twilio/sms", opts)).text(), /<Message>/);
-  await ok(await app.send("/api/settings", { receptionist: { enabled: false, sms: false } }));
+  await ok(
+    await app.send("/api/settings", {
+      receptionist: { enabled: false, sms: false },
+    }),
+  );
   assert.match(
     await (await app.twilio("/twilio/voice", { CallSid: "CA" + "d".repeat(32) })).text(),
     /<Reject\/>/,
@@ -330,8 +397,13 @@ test("estimate email requires an explicit choice and retains the approved recipi
   assert.equal((await app.send("/api/estimates/" + e.id + "/approve", {})).status, 400);
   assert.equal((await app.send("/api/estimates/" + e.id + "/deliver", {})).status, 409);
   assert.ok(
-    (await ok(await app.send("/api/estimates/" + e.id + "/approve", { send_email: true })))
-      .queued_email,
+    (
+      await ok(
+        await app.send("/api/estimates/" + e.id + "/approve", {
+          send_email: true,
+        }),
+      )
+    ).queued_email,
   );
   await ok(
     await app.send(
@@ -347,4 +419,86 @@ test("estimate email requires an explicit choice and retains the approved recipi
   assert.equal(mail.recipient, "approval@example.test");
   assert.equal(mail.state, "queued");
   assert.ok((await ok(await app.send("/api/estimates/" + e.id + "/deliver", {}))).queued_email);
+});
+
+test("each owner can rotate their password and sign out independently", async () => {
+  const email = fixtureOwners[1];
+  const cookieOf = (r) => r.headers.get("set-cookie").split(";")[0];
+  const call = (path, cookie, body) =>
+    app.fetch(
+      path,
+      {
+        headers: { cookie, "content-type": "application/json" },
+        ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
+      },
+      false,
+    );
+  const one = await app.login(email.toUpperCase(), fixturePassword),
+    two = await app.login(email, fixturePassword);
+  assert.match(one.headers.get("set-cookie"), /; HttpOnly; Secure; SameSite=Lax/);
+  const old = cookieOf(one);
+  assert.equal((await call("/api/customers", old)).status, 200);
+  assert.equal(
+    (
+      await call("/api/session/password", old, {
+        password: fixturePassword,
+        new_password: "short",
+      })
+    ).status,
+    400,
+  );
+  const rotated = await call("/api/session/password", old, {
+    password: fixturePassword,
+    new_password: "newone",
+  });
+  assert.ok(rotated.ok);
+  assert.equal((await call("/api/customers", cookieOf(two))).status, 401);
+  assert.equal((await call("/api/customers", old)).status, 401);
+  assert.equal((await app.login(email, fixturePassword)).status, 401);
+  const current = cookieOf(rotated);
+  assert.equal((await call("/api/customers", current)).status, 200);
+  await ok(await call("/api/session/logout", current, {}));
+  assert.equal((await call("/api/customers", current)).status, 401);
+  assert.equal((await app.fetch("/api/customers")).status, 200);
+  const signed = await app.login(email, "newone");
+  await app.db.prepare("UPDATE owner_sessions SET expires=0 WHERE slot=2").run();
+  assert.equal((await call("/api/settings", cookieOf(signed))).status, 401);
+  await assert.rejects(
+    app.db
+      .prepare(
+        "INSERT INTO owners SELECT 3,'owner-c@example.test',salt,verifier FROM owners WHERE slot=1",
+      )
+      .run(),
+  );
+});
+test("sign-in attempts are limited for an address even across concurrent requests", async () => {
+  const attempts = await Promise.all(
+    Array.from({ length: 12 }, () => app.login("another@example.test", "invalid")),
+  );
+  assert.equal(attempts.filter((v) => v.status === 401).length, 10);
+  assert.equal(attempts.filter((v) => v.status === 429).length, 2);
+});
+
+test("daily cash uses Eastern midnight across the fall time change and retains date-only legacy receipts", async () => {
+  const day = "2020-11-01";
+  const samples = [
+    ["2020-11-01 03:59:59", 100],
+    ["2020-11-01 04:00:00", 200],
+    ["2020-11-02T04:59:59Z", 300],
+    ["2020-11-02T05:00:00Z", 400],
+    [day, 500],
+  ];
+  for (const [stamp, amount] of samples) {
+    const key = crypto.randomUUID();
+    await app.db
+      .prepare(
+        "INSERT INTO invoices(id,customer_id,reference,description,amount_cents,status,paid_at) VALUES (?,?,?,'Fixture',?,'paid',?)",
+      )
+      .bind(key, id, key, amount, stamp)
+      .run();
+  }
+  const result = await dashboard({ DB: app.db }, new Date(day + "T12:00:00Z"));
+  const m = (await result.json()).metrics;
+  assert.equal(m.paid_today_cents, 1000);
+  assert.equal(m.paid_month_cents, 1000);
 });

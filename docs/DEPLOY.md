@@ -4,13 +4,18 @@ The existing full-stack Worker is `cappys-api` on `cappys.blackholecapital.xyz`.
 
 ## Owner sign-in
 
-Create a self-hosted Cloudflare Access application for the shop hostname. Use a policy allowing only the email identities the owner names for this business. Configure more-specific bypass paths for `/twilio/*`, `/payments/*` and `/api/health`. Twilio and Stripe validate their signatures inside the Worker. The Worker disables the alternate workers.dev and preview URLs.
+Each of the two owners signs in on the shop homepage with an email address and password. Settings → Owner account lets them sign out or change their own password. Changing it revokes earlier sessions for that owner. Both owners can use every shop workflow.
 
-Copy the application AUD and the team issuer URL from that Access application. The deployment config accepts a team issuer like `https://your-team.cloudflareaccess.com`. The Worker checks the token signature, issuer, audience, expiry and user identity before accessing private records. Configure an identity provider or one-time PIN on the Access application so Cappy can sign in from his phone.
+On a new installation apply the D1 migrations, then run the following from the release checkout for each empty slot. The helper prompts privately for the password and refuses to overwrite an occupied slot. Use the existing D1 ID from the Cloudflare account. For an already provisioned shop, normal deploys preserve its owners.
+
+```bash
+bash scripts/provision-owner.sh 1 "$DATABASE_ID"
+bash scripts/provision-owner.sh 2 "$DATABASE_ID"
+```
 
 ## Deploy the merged source
 
-Use the existing authenticated Black Hole workspace and Node 22.12 or later. Set `CAPPYS_ACCESS_ISSUER` and `CAPPYS_ACCESS_AUD` in the shell first. Optionally set `CAPPYS_EILA_RUNTIME_URL` to the approved HTTPS office assistant runtime. Run from the Cappy’s checkout on the release host.
+Use the existing authenticated Black Hole workspace and Node 22.12 or later. Optionally set `CAPPYS_EILA_RUNTIME_URL` to the approved HTTPS office assistant runtime. Run from the Cappy’s checkout on the release host.
 
 ```bash
 git switch main

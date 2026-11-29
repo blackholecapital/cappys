@@ -31,6 +31,7 @@ import {
   type Settings,
 } from "../../shared/model";
 import { api, Brand, dateText, ErrorLine, jsonBody, money, useAction } from "./ui";
+import { SessionGate, OwnerAccount } from "./OwnerSession";
 import Instruments from "./Instruments";
 import { Customers, CustomerRecord } from "./Customers";
 import BillingPage from "./Billing";
@@ -54,7 +55,7 @@ const navigation = [
   { id: "assistant", label: "Assistant", Icon: Headphones },
 ] as const;
 const pages = {
-  home: "Today at the shop",
+  home: "The Electric Ledger",
   customers: "Customer book",
   billing: "Billing",
   assistant: "Cappy’s assistant",
@@ -63,7 +64,10 @@ const pages = {
 type View = keyof typeof pages;
 const route = () => {
   const [key, id] = window.location.hash.slice(1).split("/");
-  return { view: (Object.hasOwn(pages, key) ? key : "home") as View, id: id || "" };
+  return {
+    view: (Object.hasOwn(pages, key) ? key : "home") as View,
+    id: id || "",
+  };
 };
 type Data = {
   metrics: Metrics;
@@ -106,7 +110,7 @@ function Desk({
   const count = items.length + drafts.length + pendingMail.length;
   return (
     <div className="home-columns">
-      <section className="panel desk">
+      <section className="panel desk" id="shop-desk" tabIndex={-1}>
         <div className="section-head">
           <h2>
             <ClipboardList />
@@ -258,6 +262,13 @@ function Desk({
   );
 }
 export default function App() {
+  return (
+    <SessionGate>
+      {(email, logout) => <Workspace key={email} email={email} logout={logout} />}
+    </SessionGate>
+  );
+}
+function Workspace({ email, logout }: { email: string; logout: () => Promise<void> }) {
   const [{ view, id }, setRoute] = useState(route),
     [data, setData] = useState<Data>(),
     [failed, setFailed] = useState(""),
@@ -310,6 +321,14 @@ export default function App() {
       window.removeEventListener("hashchange", change);
     };
   }, [refresh]);
+  const deskReady = Boolean(data);
+  useEffect(() => {
+    if (deskReady && view === "home" && id === "desk") {
+      const el = document.getElementById("shop-desk");
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "start" });
+    }
+  }, [deskReady, view, id]);
   function saved(s: string) {
     setEditor(undefined);
     setNotice(s);
@@ -324,6 +343,7 @@ export default function App() {
     saved,
   };
   const today = new Date().toLocaleDateString("en-US", {
+    timeZone: "America/New_York",
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -368,7 +388,7 @@ export default function App() {
           <div className="page-head">
             <div>
               <div className="kicker">{view === "home" ? today : "Cappy’s Electrical"}</div>
-              <h1>{pages[view]}</h1>
+              <h1 className={view === "home" ? "ledger-title" : undefined}>{pages[view]}</h1>
             </div>
             <div className="actions wrap">
               {view === "home" && (
@@ -444,6 +464,7 @@ export default function App() {
         )}
         {view === "home" && <Instruments metrics={data?.metrics || null} />}
         {!data && !failed && <p role="status">Opening your shop workspace…</p>}
+        {view === "settings" && <OwnerAccount email={email} logout={logout} />}
         {data && (
           <>
             {view === "home" && <Desk data={data} edit={setEditor} refresh={refresh} />}
@@ -460,6 +481,8 @@ export default function App() {
               ))}
             {view === "billing" && (
               <BillingPage
+                key={id}
+                initialSection={id === "recurring" ? "recurring" : "invoices"}
                 bills={data.bills}
                 invoices={data.invoices}
                 edit={setEditor}

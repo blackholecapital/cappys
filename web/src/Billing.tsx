@@ -14,17 +14,19 @@ import {
   useAction,
 } from "./ui";
 export default function BillingPage({
+  initialSection,
   bills,
   invoices,
   edit,
   changed,
 }: {
+  initialSection: "invoices" | "recurring";
   bills: Billing[];
   invoices: Invoice[];
   edit: (v: Editor) => void;
   changed: () => void;
 }) {
-  const [section, setSection] = useState<"invoices" | "recurring">("invoices"),
+  const [section, setSection] = useState<"invoices" | "recurring">(initialSection),
     [search, setSearch] = useState(""),
     [link, setLink] = useState<{ id: string; url: string } | null>(null);
   const { busy, error, run } = useAction(),

@@ -45,6 +45,7 @@ export const jsonBody = (method: string, data: unknown): RequestInit => ({
 });
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { cache: "no-store", ...init });
+  if (r.status === 401 && path !== "/api/session/login") window.dispatchEvent(new Event("cappys-session-ended"));
   const data = await r.json().catch(() => null);
   if (!r.ok || data === null)
     throw new Error(data?.error || "The workspace is unavailable. Reopen it or try again.");

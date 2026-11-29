@@ -4,7 +4,7 @@ The Worker serves the React dashboard and owns one dedicated D1 database. Custom
 
 ## Owner and provider traffic
 
-The browser uses Cloudflare Access. Every private API requires a signed JWT for the configured team issuer and Cappy’s own application audience. Browser mutations also check the request origin. Health is public. The Twilio and Stripe callbacks authenticate with their own provider signatures independently of the owner session.
+A maximum of two privately provisioned owners sign in with email and password. Each account has an independent scrypt verifier. The Worker checks an expiring server-side session on every private API request. Session cookies are HttpOnly and Secure. Browser mutations check the request origin. The public health endpoint and signed Twilio and Stripe callbacks work independently of a shop login.
 
 ## Regular and recurring billing
 

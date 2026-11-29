@@ -10,8 +10,6 @@ preview_urls = false
 TENANT_ID = "cappys-electrical"
 ALLOWED_ORIGIN = "https://cappys.blackholecapital.xyz"
 EILA_RUNTIME_URL = ""
-ACCESS_ISSUER = ""
-ACCESS_AUD = ""
 
 [assets]
 directory = "../web/dist"

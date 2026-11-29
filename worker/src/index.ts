@@ -6,7 +6,8 @@ import {
   validAmount,
   type Settings as AppSettings,
 } from "../../shared/model";
-import { requireOwner } from "./access";
+import { dashboard } from "./dashboard";
+import { sessionOwner, sessionRoute } from "./access";
 import { importCustomers } from "./imports";
 import { inbound, customerHistory, receptionList, saveAppointment } from "./reception";
 import {
@@ -105,8 +106,12 @@ async function route(
       { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } },
     );
   if (!url.pathname.startsWith("/api/")) return error("Not found", 404);
-  const denied = await requireOwner(request, env);
-  if (denied) return denied;
+  const origin = request.headers.get("origin");
+  if (request.method !== "GET" && ((origin && origin !== env.ALLOWED_ORIGIN) || request.headers.get("sec-fetch-site") === "cross-site"))
+    return error("This action must start from the workspace.", 403);
+  if (url.pathname === "/api/session" || url.pathname.startsWith("/api/session/"))
+    return sessionRoute(request, url.pathname, env);
+  if (!(await sessionOwner(request, env))) return error("Sign in to Cappy’s workspace to continue.", 401);
   if (request.method === "GET" && url.pathname === "/api/dashboard") return dashboard(env);
   if (request.method === "GET" && url.pathname === "/api/customers") return listCustomers(url, env);
   if (request.method === "POST" && url.pathname === "/api/customers")
@@ -171,27 +176,6 @@ async function route(
   return error("Not found", 404);
 }
 
-async function dashboard(env: Env): Promise<Response> {
-  const q = (sql: string) => env.DB.prepare(sql).first<{ value: number }>();
-  const [paid, due, estimates, calls] = await Promise.all([
-    q(`SELECT coalesce(sum(n),0) value FROM (SELECT amount_cents-opening_credit_cents n FROM invoices WHERE status='paid' AND strftime('%Y-%m',paid_at)=strftime('%Y-%m','now')
-      UNION ALL SELECT amount_cents FROM subscription_receipts WHERE strftime('%Y-%m',paid_at)=strftime('%Y-%m','now')
-      UNION ALL SELECT amount_cents FROM recurring_billing WHERE status='paid' AND strftime('%Y-%m',updated_at)=strftime('%Y-%m','now'))`),
-    q(`SELECT coalesce(sum(n),0) value FROM (SELECT amount_cents-opening_credit_cents n FROM invoices WHERE status='open' AND due_date BETWEEN date('now') AND date('now','+7 days')
-      UNION ALL SELECT amount_cents FROM recurring_billing WHERE status IN ('pending','setup_pending','active') AND date(next_bill_at) BETWEEN date('now') AND date('now','+7 days'))`),
-    q("SELECT COUNT(*) value FROM estimates WHERE status IN ('draft','approved')"),
-    q(`SELECT COUNT(*) value FROM (SELECT coalesce(provider_call_id,id) FROM call_records WHERE status='answered' AND strftime('%Y-%m',created_at)=strftime('%Y-%m','now')
-      UNION SELECT id FROM reception WHERE channel='call' AND strftime('%Y-%m',created_at)=strftime('%Y-%m','now'))`),
-  ]);
-  return json({
-    metrics: {
-      paid_month_cents: paid?.value || 0,
-      coming_due_cents: due?.value || 0,
-      open_estimates: estimates?.value || 0,
-      calls_answered: calls?.value || 0,
-    },
-  });
-}
 async function listCustomers(url: URL, env: Env) {
   const after = url.searchParams.get("after") || "";
   const r = await env.DB.prepare(

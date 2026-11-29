@@ -79,6 +79,13 @@ export type Reception = {
   created_at: string;
 };
 export type Metrics = {
+  paid_today_cents: number;
+  active_plans: number;
+  paid_invoices: number;
+  invoice_count: number;
+  receivable_cents: number;
+  overdue_accounts: number;
+  open_visits: number;
   paid_month_cents: number;
   coming_due_cents: number;
   open_estimates: number;

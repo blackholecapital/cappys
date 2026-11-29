@@ -1,19 +1,19 @@
 @import "@fontsource-variable/dm-sans";
-@import "@fontsource/barlow-condensed/600.css";
-@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
 :root {
   font-family: "DM Sans Variable", Arial, sans-serif;
   font-size: 16px;
   line-height: 1.48;
   font-synthesis: none;
-  color: #23352e;
-  background: #f5f3eb;
-  --ink: #23352e;
-  --muted: #5c675b;
+  color: #332a23;
+  background: #f4eee3;
+  --ink: #332a23;
+  --muted: #675d50;
   --orange: #a84325;
-  --line: #d7d8cc;
-  --paper: #fffdf5;
-  --dark: #20332c;
+  --line: #ded3c2;
+  --paper: #fffcf5;
+  --dark: #3b2821;
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 * {
@@ -80,7 +80,7 @@ select:focus-visible {
   padding: 1rem;
 }
 .mast {
-  background: #192c25;
+  background: #291e1a;
   color: #f8f3df;
   border-bottom: 3px solid #bc7042;
 }
@@ -156,7 +156,7 @@ select:focus-visible {
   justify-content: center;
   gap: 0.48rem;
   padding: 0 1rem;
-  color: #c6d0c5;
+  color: #dfd0bd;
   font-weight: 600;
   text-decoration: none;
   position: relative;
@@ -312,120 +312,6 @@ small,
 .wrap,
 .form-actions {
   flex-wrap: wrap;
-}
-.instruments {
-  isolation: isolate;
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 27px 34px 25px;
-  border: 1px solid #505a50;
-  border-radius: 15px;
-  background:
-    repeating-linear-gradient(98deg, #ffffff04 0 1px, transparent 1px 4px),
-    linear-gradient(150deg, #3b4b40 0%, #26382f 42%, #1c2c25 100%);
-  box-shadow:
-    inset 0 0 0 3px #26352e,
-    inset 0 0 0 4px #75806a55,
-    0 4px 0 #18271d21,
-    0 9px 18px #26372919;
-  color: #f6efdb;
-  text-align: center;
-}
-.screw {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: linear-gradient(
-    148deg,
-    #c1c4b8 28%,
-    #5b645b 42%,
-    #333e35 49%,
-    #adb2a5 57%,
-    #657360 80%
-  );
-  border: 1px solid #26332a;
-  box-shadow: 0 1px 1px #0008;
-}
-.tl,
-.bl {
-  left: 11px;
-}
-.tr,
-.br {
-  right: 11px;
-}
-.tl,
-.tr {
-  top: 10px;
-}
-.bl,
-.br {
-  bottom: 10px;
-}
-.instrument {
-  min-width: 0;
-}
-.bezel {
-  width: min(100%, 169px);
-  aspect-ratio: 1;
-  margin: 0 auto;
-  padding: 7px;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 20deg,
-    #555a54,
-    #cdd2c8 14%,
-    #5f655e 29%,
-    #e3e4d8 42%,
-    #96988b 53%,
-    #373d38 67%,
-    #e4e5d9 85%,
-    #777d72
-  );
-  box-shadow:
-    0 0 0 2px #18261f,
-    0 4px 6px #0a140dbb,
-    inset 0 0 0 1px #a3aa9e;
-}
-.bezel svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 50%;
-  border: 3px solid #30382e;
-  background: #e9e0c7;
-}
-.dial-numbers {
-  font: 600 13px var(--display);
-  fill: #384439;
-}
-.dial-unit {
-  font: 700 7.5px var(--display);
-  letter-spacing: 1px;
-  fill: #6b6c56;
-}
-.dial-value {
-  fill: #fff1cd;
-  font-family: ui-monospace, monospace;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.instrument figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 13px;
-}
-.instrument figcaption b {
-  font: 600 1.3rem/1.1 var(--display);
-  letter-spacing: 0.035em;
-}
-.instrument figcaption > span:not(.sr-only) {
-  font-size: 0.82rem;
-  color: #c3cabb;
 }
 .home-columns,
 .detail-grid,
@@ -662,7 +548,7 @@ small,
 }
 .customer-tile:hover {
   border-color: #879779;
-  box-shadow: 0 4px 12px #23352e12;
+  box-shadow: 0 4px 12px #332a2312;
 }
 .tile-head {
   display: flex;
@@ -1108,13 +994,6 @@ summary span {
   .customer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .instruments {
-    gap: 0.6rem;
-    padding: 23px 20px;
-  }
-  .instrument figcaption b {
-    font-size: 1.15rem;
-  }
   .panel {
     padding: 18px;
   }
@@ -1166,21 +1045,6 @@ summary span {
   .settings-grid,
   .detail-grid {
     grid-template-columns: 1fr;
-  }
-  .instruments {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 18px;
-    padding: 22px 14px 20px;
-  }
-  .bezel {
-    width: min(100%, 143px);
-    padding: 5px;
-  }
-  .instrument figcaption {
-    padding-top: 8px;
-  }
-  .instrument figcaption b {
-    font-size: 1.2rem;
   }
   .home-columns {
     margin-top: 16px;
@@ -1239,9 +1103,6 @@ summary span {
   }
   .mast nav svg {
     width: 16px;
-  }
-  .instrument figcaption b {
-    font-size: 1.1rem;
   }
   .primary,
   .subtle {
@@ -1325,5 +1186,449 @@ summary span {
   }
   .actions > * {
     max-width: 100%;
+  }
+}
+
+/* Oxblood enamel, inset ivory faces, and turned metal bezels. */
+.cockpit {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-items: end;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr);
+  grid-template-areas: "left main right" "pilots-left main pilots-right" ". emblem .";
+  gap: 7px clamp(14px, 3vw, 40px);
+  padding: clamp(20px, 2.5vw, 34px) clamp(22px, 5vw, 70px) 16px;
+  border: 2px solid #564135;
+  outline: 1px solid #cead7a;
+  outline-offset: -5px;
+  border-radius: 24px 24px 37px 37px;
+  background:
+    radial-gradient(ellipse at 50% 9%, #a7513960, transparent 52%),
+    repeating-linear-gradient(125deg, #e9a57308 0px 1px, transparent 1px 4px),
+    linear-gradient(113deg, #362021, #682c2a 27%, #552520 53%, #762f29 76%, #2e2020);
+  box-shadow:
+    inset 0 0 0 6px #2f201d,
+    inset 0 0 0 7px #a67b50,
+    inset 0 0 24px 15px #1b11117a,
+    0 5px 0 #543d2b24,
+    0 12px 25px #3e271d1a;
+}
+.cockpit::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #ca8e5b73;
+  border-radius: 14px 14px 26px 26px;
+  z-index: -1;
+}
+.cluster-large {
+  grid-area: main;
+  align-self: center;
+  width: min(100%, 355px);
+}
+.cluster-left {
+  grid-area: left;
+}
+.cluster-right {
+  grid-area: right;
+}
+.cluster-left,
+.cluster-right {
+  width: min(100%, 228px);
+  align-self: end;
+}
+.pilot-left {
+  grid-area: pilots-left;
+}
+.pilot-right {
+  grid-area: pilots-right;
+}
+.pilot-left,
+.pilot-right {
+  width: 100%;
+  align-self: start;
+}
+.pilot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 227px;
+  margin: auto;
+}
+.mechanical-dial,
+.pilot-gauge {
+  width: 100%;
+  display: block;
+  padding: 0;
+  background: none;
+  text-align: center;
+  touch-action: manipulation;
+  border-radius: 50%;
+  color: #fce8bf;
+}
+.metal-ring,
+.pilot-face {
+  display: block;
+  position: relative;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from -27deg,
+    #ac7e50,
+    #fff6d0 9%,
+    #82644f 15%,
+    #51383a 22%,
+    #e5d8ab 31%,
+    #f7e8c4 39%,
+    #94694f 45%,
+    #442f29 54%,
+    #f8e3a4 63%,
+    #9b795d 69%,
+    #49342a 76%,
+    #dac7a4 85%,
+    #fff2d7 94%,
+    #aa8053
+  );
+  box-shadow:
+    0 0 0 2px #261c17,
+    0 0 0 3px #c29c67,
+    inset 0 0 0 1px #f2c589,
+    0 6px 8px 1px #1c1113bb;
+}
+.metal-ring {
+  padding: clamp(5px, 0.67vw, 9px);
+}
+.metal-ring svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #35271e,
+    0 0 0 2px #d3b486;
+  background: #f2d59a;
+}
+.mechanical-dial:hover .metal-ring,
+.pilot-gauge:hover .pilot-face {
+  outline: 2px solid #f7d491;
+  outline-offset: 2px;
+}
+.scale-label {
+  font: 700 12px var(--display);
+  fill: #39271d;
+}
+.face-title {
+  font:
+    700 12.5px Georgia,
+    serif;
+  letter-spacing: 0.2px;
+  fill: #ffebbe;
+}
+.mechanical-value {
+  font-family: Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.7px;
+  fill: #fff2cd;
+  font-weight: 700;
+}
+.pilot-gauge {
+  font: 600 0.86rem/1.14 var(--display);
+  letter-spacing: 0.025em;
+  border-radius: 10px;
+  padding: 5px 1px 0;
+}
+.pilot-gauge > span:last-child {
+  display: block;
+  margin-top: 6px;
+}
+.pilot-face {
+  width: min(100%, 76px);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  isolation: isolate;
+}
+.pilot-face::before,
+.pilot-ticks {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  z-index: -1;
+}
+.pilot-face::before {
+  border: 1px solid #543a22;
+  background: radial-gradient(circle at 45% 35%, #fff0c7, #f0cd8b 68%, #a57340 90%);
+}
+.pilot-ticks {
+  inset: 12%;
+  background: repeating-conic-gradient(from 233deg, #604224 0deg 2deg, transparent 2deg 13deg);
+  mask-image: radial-gradient(circle, transparent 62%, black 64%);
+  clip-path: polygon(0 0, 100% 0, 100% 66%, 0 66%);
+}
+.pilot-face svg {
+  width: 21%;
+  height: 21%;
+  color: #79402a;
+  margin-top: 6%;
+}
+.pilot-face strong {
+  font: 700 clamp(0.72rem, 1.1vw, 1rem)/1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+  color: #302117;
+  max-width: 88%;
+  overflow-wrap: anywhere;
+}
+.wing-bolt {
+  grid-area: emblem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dfbd7e;
+}
+.wing-bolt i {
+  width: 55px;
+  height: 5px;
+  border-block: 1px solid #c19461;
+  transform: skewX(-28deg);
+}
+.wing-bolt i:last-child {
+  transform: skewX(28deg);
+}
+.fastener {
+  width: 11px;
+  height: 11px;
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid #584032;
+  background: linear-gradient(140deg, #855b37, #e8c58e 38%, #523c2a 43% 49%, #ebc788 53%, #72502e);
+  box-shadow: 0 1px 2px #201513;
+}
+.top-left,
+.bottom-left {
+  left: 12px;
+}
+.top-right,
+.bottom-right {
+  right: 12px;
+}
+.top-left,
+.top-right {
+  top: 12px;
+}
+.bottom-left,
+.bottom-right {
+  bottom: 15px;
+}
+.reading-detail {
+  padding: 20px 24px 24px;
+  display: grid;
+  gap: 12px;
+}
+.reading-detail strong {
+  font: 700 2.6rem/1 var(--display);
+}
+.reading-detail .button {
+  justify-self: start;
+}
+.login-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: radial-gradient(ellipse at 50% 28%, #50312a, #271e1c 67%);
+  color: #332a23;
+}
+.login-card {
+  width: min(100%, 422px);
+  overflow: hidden;
+  border: 1px solid #bd9b6a;
+  border-radius: 17px;
+  background: #fffaf0;
+  box-shadow: 0 18px 70px #100a0966;
+}
+.login-art {
+  height: 118px;
+  border-bottom: 3px double #946336;
+  overflow: hidden;
+  background: #e3bd80;
+}
+.login-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.login-content {
+  padding: 26px clamp(21px, 6vw, 38px) 32px;
+}
+.login-content .brand-mark {
+  align-items: flex-start;
+}
+.login-content .brand-name {
+  color: #542621;
+  text-shadow: none;
+  font-size: 2.25rem;
+}
+.login-content .brand-sub {
+  color: #8b542e;
+}
+.login-content h1 {
+  font: 600 2.65rem/1.1 var(--display);
+  margin: 16px 0 20px;
+}
+.login-content form,
+.owner-account form {
+  display: grid;
+  gap: 16px;
+}
+.login-content form button.primary {
+  width: 100%;
+}
+.password-field > div {
+  position: relative;
+}
+.password-field label {
+  display: block;
+  margin-bottom: 5px;
+}
+.password-field input {
+  padding-right: 46px;
+  width: 100%;
+}
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  min-width: 44px;
+  display: grid;
+  place-items: center;
+  color: #6e5847;
+}
+.owner-account {
+  margin-bottom: 16px;
+}
+.owner-account .section-head {
+  margin: 0 0 5px;
+}
+.owner-account details {
+  margin-top: 12px;
+}
+.owner-account summary {
+  cursor: pointer;
+  color: #89402a;
+  font-weight: 600;
+  display: list-item;
+  min-height: 44px;
+  padding-top: 8px;
+}
+.owner-account form {
+  max-width: 380px;
+  padding: 10px 0;
+}
+.owner-account button {
+  justify-self: start;
+}
+@media (min-width: 1000px) {
+  .cockpit {
+    padding-inline: clamp(70px, 7vw, 110px);
+  }
+}
+@media (max-width: 680px) {
+  .cockpit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "main main" "left right" "pilots-left pilots-right";
+    align-items: center;
+    gap: 13px 14px;
+    padding: 18px 17px 20px;
+    border-radius: 20px 20px 26px 26px;
+  }
+  .cluster-large {
+    width: min(65%, 243px);
+  }
+  .cluster-left,
+  .cluster-right {
+    width: min(100%, 162px);
+  }
+  .metal-ring {
+    padding: 5px;
+  }
+  .pilot-pair {
+    gap: 4px;
+  }
+  .pilot-face {
+    width: min(100%, 60px);
+  }
+  .pilot-gauge {
+    font-size: 0.81rem;
+  }
+  .pilot-face strong {
+    font-size: 0.74rem;
+  }
+  .wing-bolt {
+    display: none;
+  }
+  .fastener {
+    width: 8px;
+    height: 8px;
+  }
+  .top-left,
+  .bottom-left {
+    left: 8px;
+  }
+  .top-right,
+  .bottom-right {
+    right: 8px;
+  }
+  .top-left,
+  .top-right {
+    top: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .cockpit {
+    gap: 12px 9px;
+    padding-inline: 12px;
+  }
+  .pilot-gauge {
+    font-size: 0.77rem;
+  }
+}
+.ledger-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.3rem, 4.4vw, 3.55rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+.tank-pinstripe {
+  position: absolute;
+  top: 16px;
+  width: 16%;
+  height: auto;
+  pointer-events: none;
+  z-index: -1;
+  color: #d9ab71;
+  opacity: 0.59;
+}
+.tank-pinstripe.port {
+  left: 16px;
+}
+.tank-pinstripe.starboard {
+  right: 16px;
+  transform: scaleX(-1);
+}
+@media (max-width: 680px) {
+  .tank-pinstripe {
+    width: 22%;
+    opacity: 0.5;
+  }
+  .ledger-title {
+    font-size: clamp(2.15rem, 9vw, 2.85rem);
   }
 }

@@ -20,10 +20,4 @@ if (runtimeUrl) {
   source = source.replace(/EILA_RUNTIME_URL = "[^"]*"/, `EILA_RUNTIME_URL = "${runtimeUrl.replace(/"/g, "")}"`);
 }
 
-const issuer = process.env.CAPPYS_ACCESS_ISSUER?.trim().replace(/\/$/, "");
-const audience = process.env.CAPPYS_ACCESS_AUD?.trim();
-if (!issuer || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) throw new Error("A Cloudflare Access team issuer is required");
-if (!audience || !/^[a-f0-9]{64}$/i.test(audience)) throw new Error("The Cappy’s Access application AUD must be 64 hexadecimal characters");
-source = source.replace(/ACCESS_ISSUER = "[^"]*"/, `ACCESS_ISSUER = ${JSON.stringify(issuer)}`);
-source = source.replace(/ACCESS_AUD = "[^"]*"/, `ACCESS_AUD = ${JSON.stringify(audience)}`);
 writeFileSync(configPath, source);
