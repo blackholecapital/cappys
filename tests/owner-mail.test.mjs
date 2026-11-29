@@ -65,7 +65,7 @@ test("a queue retry sends the same introduction only to the registered owner and
 test("an old uncertain send is held for review and an unknown owner cannot receive mail", async (t) => {
   const calls = captureMail(t, () => { throw new Error("Unexpected mail"); });
   await app.db.prepare(
-    "INSERT INTO settings(key,value_json) VALUES('owner_welcome_2',json_object('state','pending','recipient',?,'started',0))",
+    "INSERT OR REPLACE INTO settings(key,value_json) VALUES('owner_welcome_2',json_object('state','pending','recipient',?,'started',0))",
   ).bind(fixtureOwners[1]).run();
   assert.equal(await consume({ type: "owner.welcome", owner_slot: 2 }), "ack");
   assert.equal((await receipt(2)).state, "needs_review");
@@ -89,4 +89,28 @@ test("an approved estimate still goes once to its approved customer", async (t) 
   assert.deepEqual(calls[0].to, ["accounts@example.test"]);
   assert.equal(calls[0].key, "cappys-estimate-" + estimate.id);
   assert.match(calls[0].text, /\$80\.00/);
+});
+
+test("a definite sender rejection can be retried once after a sender change", async (t) => {
+  await app.db.prepare(
+    "INSERT OR REPLACE INTO settings(key,value_json) VALUES('owner_welcome_2',json_object('state','rejected','recipient',?,'detail','403 validation_error'))",
+  ).bind(fixtureOwners[1]).run();
+  let denied = true;
+  const calls = captureMail(t, () => denied
+    ? Response.json({ name: "validation_error" }, { status: 403 })
+    : Response.json({ id: "second-attempt" }));
+  const job = { type: "owner.welcome", owner_slot: 2 };
+  assert.equal(await consume(job), "ack");
+  assert.equal((await receipt(2)).state, "rejected");
+  assert.equal(await consume(job), "ack");
+  assert.equal(calls.length, 1);
+  await app.db.prepare("UPDATE settings SET value_json=json_set(value_json,'$.sender','previous sender') WHERE key='owner_welcome_2'").run();
+  denied = false;
+  assert.equal(await consume(job), "ack");
+  assert.equal(await consume(job), "ack");
+  assert.equal(calls.length, 2);
+  assert.notEqual(calls[0].key, calls[1].key);
+  assert.match(calls[1].from, /@mail\.xyz-labs\.xyz>/);
+  assert.deepEqual(calls[1].to, [fixtureOwners[1]]);
+  assert.equal((await receipt(2)).state, "accepted");
 });

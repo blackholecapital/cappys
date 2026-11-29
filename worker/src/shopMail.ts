@@ -1,5 +1,7 @@
 import { secret } from "./secrets.ts";
 
+export const shopSender = "Cappy's Electrical <cappys@mail.xyz-labs.xyz>";
+
 export async function submitShopEmail(
   env: Env,
   recipient: string,
@@ -16,7 +18,7 @@ export async function submitShopEmail(
       "idempotency-key": idempotencyKey,
     },
     body: JSON.stringify({
-      from: "Cappy's Electrical <estimates@blackholecapital.xyz>",
+      from: shopSender,
       to: [recipient],
       subject,
       text,
