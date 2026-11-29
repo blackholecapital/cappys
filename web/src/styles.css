@@ -84,6 +84,40 @@ select:focus-visible {
   color: #f8f3df;
   border-bottom: 3px solid #bc7042;
 }
+@media screen {
+  #root:has(> .mast) {
+    --roadside-art: url("./assets/roadside-engraving.webp");
+    isolation: isolate;
+  }
+  #root:has(> .mast)::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 26%, #f4eee3c4, #f4eee34a 58%, transparent 90%),
+      var(--roadside-art) center bottom / cover no-repeat;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+  }
+  .mast {
+    position: relative;
+    isolation: isolate;
+  }
+  .mast::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: var(--roadside-art) center 61% / 100% auto no-repeat;
+    filter: grayscale(1) invert(1) sepia(1);
+    mix-blend-mode: screen;
+    mask-image: linear-gradient(90deg, #000, #000b 24%, #0004 42%, #0004 60%, #000b 80%, #000);
+    opacity: 0.58;
+  }
+}
 .mast-inner,
 .workspace,
 .shop-footer {
@@ -464,7 +498,8 @@ small,
 }
 .shop-footer {
   padding: 14px 2rem 24px;
-  color: #667062;
+  color: #4f493f;
+  text-shadow: 0 1px 2px #fff6e5, 0 0 5px #fff6e5;
   font-size: 0.81rem;
   display: flex;
   align-items: center;
@@ -1598,7 +1633,20 @@ summary span {
     opacity: 0.5;
   }
   .ledger-title {
-    font-size: clamp(2.15rem, 9vw, 2.85rem);
+    font-size: clamp(1.85rem, 7.7vw, 2.85rem);
+    text-wrap: balance;
+  }
+}
+@media screen and (max-width: 680px) {
+  #root:has(> .mast)::before {
+    background-position: center, 94% bottom;
+    opacity: 0.32;
+  }
+  .mast::before {
+    background-size: 760px auto;
+    background-position: 5% 38%;
+    mask-image: linear-gradient(#000d, #0009 58%, #0004);
+    opacity: 0.48;
   }
 }
 
