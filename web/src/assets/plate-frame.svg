@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 96" fill="none">
+  <defs>
+    <radialGradient id="brass" cx=".32" cy=".26" r=".8" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff1bd"/><stop offset=".48" stop-color="#d1a66c"/>
+      <stop offset=".78" stop-color="#9a6e40"/><stop offset="1" stop-color="#503420"/>
+    </radialGradient>
+    <g id="corner">
+      <path stroke="#e8bf82" stroke-width="1.15" d="M2.5 48V15Q2.5 2.5 15 2.5H80"/>
+      <path stroke="#c48e56" stroke-width=".85" d="M6 48V26Q6 6 26 6H80"/>
+      <path stroke="#e0b678" stroke-width=".95" stroke-linejoin="round"
+        d="M8 32Q11 15 27 12Q18 15 15 21Q22 15 31 15Q20 19 18 24M11 29Q14 23 18 21M31 10H47m3 0 3-1.2 3 1.2-3 1.2Z"/>
+      <circle cx="10" cy="10" r="3.15" fill="url(#brass)" stroke="#543822" stroke-width=".9"/>
+      <path d="m8.5 11.5 3-3" stroke="#694b30" stroke-width="1"/>
+    </g>
+  </defs>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(160 0) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 96) scale(1 -1)"/>
+  <use href="#corner" transform="translate(160 96) scale(-1 -1)"/>
+</svg>

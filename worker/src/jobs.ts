@@ -1,13 +1,21 @@
-type ApprovedEstimateJob = { type: "estimate.approved"; estimate_id: string };
-type Job = ApprovedEstimateJob;
-import { secret } from "./secrets";
+import { sendOwnerWelcome } from "./ownerWelcome.ts";
+import { submitShopEmail } from "./shopMail.ts";
 
 export async function handleQueue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
   for (const message of batch.messages) {
     try {
-      if (!isJob(message.body)) throw new Error("Unknown job payload");
-      if (message.body.type === "estimate.approved")
-        await sendEstimate(message.body.estimate_id, env);
+      const body = message.body;
+      if (!body || typeof body !== "object" || !("type" in body)) {
+        throw new Error("Unknown job payload");
+      }
+      if (body.type === "estimate.approved" && "estimate_id" in body && typeof body.estimate_id === "string") {
+        await sendEstimate(body.estimate_id, env);
+      } else if (body.type === "owner.welcome" && "owner_slot" in body &&
+                 (body.owner_slot === 1 || body.owner_slot === 2)) {
+        await sendOwnerWelcome(body.owner_slot, env);
+      } else {
+        throw new Error("Unknown job payload");
+      }
       message.ack();
     } catch (cause) {
       console.error(
@@ -19,14 +27,6 @@ export async function handleQueue(batch: MessageBatch<unknown>, env: Env): Promi
       message.retry();
     }
   }
-}
-
-function isJob(value: unknown): value is Job {
-  if (!value || typeof value !== "object") return false;
-  return (
-    Reflect.get(value, "type") === "estimate.approved" &&
-    typeof Reflect.get(value, "estimate_id") === "string"
-  );
 }
 
 async function sendEstimate(estimateId: string, env: Env): Promise<void> {
@@ -49,21 +49,13 @@ async function sendEstimate(estimateId: string, env: Env): Promise<void> {
     }>();
   if (!record) throw new Error("Estimate not found");
   if (!record.email || record.emailed_at || record.status !== "approved") return;
-  const key = await secret(env, "RESEND_API_KEY");
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-      "idempotency-key": "cappys-estimate-" + estimateId,
-    },
-    body: JSON.stringify({
-      from: "Cappy's Electrical <estimates@blackholecapital.xyz>",
-      to: [record.email],
-      subject: `Estimate from Cappy's Electrical`,
-      text: `Hello ${record.name || ""},\n\n${record.summary}\n\nEstimated total: $${(record.total_cents / 100).toFixed(2)}\n\nCappy's Electrical\nWe Repair Everything Electrical`,
-    }),
-  });
+  const response = await submitShopEmail(
+    env,
+    record.email,
+    "Estimate from Cappy's Electrical",
+    `Hello ${record.name || ""},\n\n${record.summary}\n\nEstimated total: $${(record.total_cents / 100).toFixed(2)}\n\nCappy's Electrical\nWe Repair Everything Electrical`,
+    "cappys-estimate-" + estimateId,
+  );
   if (!response.ok) throw new Error(`Email provider returned ${response.status}`);
   await env.DB.batch([
     env.DB.prepare(
