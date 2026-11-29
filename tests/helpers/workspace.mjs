@@ -43,6 +43,7 @@ export async function workspace({ configured = true } = {}) {
       r2Buckets: ["MEDIA"],
       bindings: {
         TENANT_ID: "cappys-electrical",
+        CAPPYS_CHECKOUT_WRAP_KEY: Buffer.alloc(32, 8).toString("base64"),
         ALLOWED_ORIGIN: origin,
         EILA_RUNTIME_URL: "",
         ...(configured
@@ -59,6 +60,8 @@ export async function workspace({ configured = true } = {}) {
         if (u.origin !== "https://api.stripe.com")
           return new Response("Unconfigured fixture service", { status: 503 });
         requests.push([req.method, u.pathname]);
+        if (u.pathname === "/v1/account")
+          return Response.json({ id: "acct_fixture_shop", object: "account" });
         if (u.pathname === "/v1/checkout/sessions" && req.method === "POST") {
           const attempt = params.get("metadata[attempt]");
           const id = "cs_" + attempt,

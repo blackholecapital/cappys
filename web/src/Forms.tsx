@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import { cadence, cadenceLabels, type Engine } from "../../shared/business";
+import { InvoicePaper } from "./InvoicePaper";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mic, Square, FileCheck2 } from "lucide-react";
 import type { Customer, Billing, Estimate, Invoice, Reception } from "../../shared/model";
@@ -24,7 +27,7 @@ export type Editor =
   | { type: "appointment"; customerId?: string; request?: Reception }
   | { type: "import" };
 type Props = { customers: Customer[]; close: () => void; saved: Saved };
-function Form({
+export function Form({
   title,
   submit,
   close,
@@ -60,172 +63,16 @@ function Form({
     </Modal>
   );
 }
-export function CustomerForm({ customer, close, saved }: { customer?: Customer } & Props) {
-  const [form, set] = useState({
-    name: customer?.name || "",
-    email: customer?.email || "",
-    phone: customer?.phone || "",
-    address: customer?.address || "",
-    notes: customer?.notes || "",
-    monthly: "",
-  });
-  function field(key: keyof typeof form, value: string) {
-    set({ ...form, [key]: value });
-  }
-  return (
-    <Form
-      title={customer ? "Edit customer" : "Add customer"}
-      close={close}
-      label="Save customer"
-      submit={async () => {
-        await api(
-          customer ? "/api/customers/" + customer.id : "/api/customers",
-          jsonBody(customer ? "PATCH" : "POST", {
-            ...form,
-            amount_cents: Math.round(Number(form.monthly || 0) * 100),
-          }),
-        );
-        saved("Customer saved.");
-      }}
-    >
-      <div className="fields">
-        <label className="wide">
-          Customer or business name
-          <input
-            autoFocus
-            autoComplete="name"
-            maxLength={200}
-            required
-            value={form.name}
-            onChange={(e) => field("name", e.target.value)}
-          />
-        </label>
-        <label>
-          Phone
-          <input
-            type="tel"
-            autoComplete="tel"
-            value={form.phone}
-            onChange={(e) => field("phone", e.target.value)}
-          />
-        </label>
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={(e) => field("email", e.target.value)}
-          />
-        </label>
-        <label className="wide">
-          Service address
-          <input
-            autoComplete="street-address"
-            value={form.address}
-            onChange={(e) => field("address", e.target.value)}
-          />
-        </label>
-        <label className="wide">
-          Shop notes
-          <textarea
-            maxLength={2400}
-            rows={3}
-            value={form.notes}
-            placeholder="Service access, site contact, or job notes"
-            onChange={(e) => field("notes", e.target.value)}
-          />
-        </label>
-        {!customer && (
-          <label>
-            Monthly bill (optional)
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="999999.99"
-              step=".01"
-              value={form.monthly}
-              onChange={(e) => field("monthly", e.target.value)}
-            />
-          </label>
-        )}
-      </div>
-    </Form>
-  );
-}
-export function InvoiceForm({
-  customerId,
-  initialAmount,
-  customers,
-  close,
-  saved,
-}: { customerId?: string; initialAmount?: string } & Props) {
-  const [customer, setCustomer] = useState(customerId || ""),
-    [summary, setSummary] = useState(""),
-    [amount, setAmount] = useState(initialAmount || ""),
-    [due, setDue] = useState(""),
-    [id] = useState(() => crypto.randomUUID());
-  return (
-    <Form
-      title="New invoice"
-      close={close}
-      label="Create invoice"
-      submit={async () => {
-        await api(
-          "/api/invoices",
-          jsonBody("POST", {
-            id,
-            customer_id: customer,
-            description: summary,
-            amount_cents: Math.round(Number(amount) * 100),
-            due_date: due,
-          }),
-        );
-        saved("Invoice created.");
-      }}
-    >
-      <CustomerSelect customers={customers} id={customer} setId={setCustomer} />
-      <label>
-        Work performed
-        <textarea
-          required
-          rows={3}
-          maxLength={1200}
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          placeholder="What was the customer billed for?"
-        />
-      </label>
-      <div className="fields">
-        <label>
-          Amount ($)
-          <input
-            required
-            type="number"
-            inputMode="decimal"
-            min=".01"
-            max="999999.99"
-            step=".01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </label>
-        <label>
-          Due date
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        </label>
-      </div>
-    </Form>
-  );
-}
 export function ScheduleForm({
+  engine,
   customerId,
   bill,
   customers,
   close,
   saved,
-}: { customerId?: string; bill?: Billing } & Props) {
+}: { customerId?: string; bill?: Billing; engine: Engine } & Props) {
+  const [offer, setOffer] = useState(""),
+    [plan, setPlan] = useState(bill?.plan_name || "");
   const [customer, setCustomer] = useState(bill?.customer_id || customerId || ""),
     [amount, setAmount] = useState(bill ? (bill.amount_cents / 100).toFixed(2) : ""),
     [interval, setInterval] = useState(bill?.interval || "monthly"),
@@ -242,6 +89,8 @@ export function ScheduleForm({
             customer_id: customer,
             amount_cents: Math.round(Number(amount) * 100),
             interval,
+            plan_name: plan,
+            ...(!bill ? { offer_id: offer || null } : {}),
             next_bill_at: date || null,
           }),
         );
@@ -256,6 +105,45 @@ export function ScheduleForm({
       ) : (
         <CustomerSelect customers={customers} id={customer} setId={setCustomer} />
       )}
+      {!bill && (
+        <label>
+          Service plan
+          <select
+            aria-label="Service plan"
+            value={offer}
+            onChange={(e) => {
+              const k = e.target.value;
+              setOffer(k);
+              const o = engine.offers.find((x) => x.id === k);
+              if (o) {
+                setPlan(o.name);
+                setAmount((o.amount_cents / 100).toFixed(2));
+                setInterval(o.interval);
+              }
+            }}
+          >
+            <option value="">Custom schedule</option>
+            {engine.offers
+              .filter((o) => o.active)
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} · {money(o.amount_cents)}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      <label>
+        Service / plan name
+        <input
+          maxLength={180}
+          value={plan}
+          onChange={(e) => {
+            setPlan(e.target.value);
+            setOffer("");
+          }}
+        />
+      </label>
       <div className="fields">
         <label>
           Amount ($)
@@ -267,15 +155,25 @@ export function ScheduleForm({
             step=".01"
             max="999999.99"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              setOffer("");
+            }}
           />
         </label>
         <label>
           Frequency
-          <select value={interval} onChange={(e) => setInterval(e.target.value)}>
-            {["weekly", "monthly", "quarterly", "yearly"].map((v) => (
+          <select
+            aria-label="Frequency"
+            value={interval}
+            onChange={(e) => {
+              setInterval(e.target.value);
+              setOffer("");
+            }}
+          >
+            {Object.keys(cadenceLabels).map((v) => (
               <option key={v} value={v}>
-                {human(v)}
+                {cadence(v)}
               </option>
             ))}
           </select>
@@ -288,61 +186,83 @@ export function ScheduleForm({
     </Form>
   );
 }
-export function Receipt({ invoice, close, saved }: { invoice: Invoice } & Props) {
+export function Receipt({
+  invoice,
+  close,
+  saved,
+  engine,
+  logoVersion,
+  customers,
+}: { invoice: Invoice; engine: Engine; logoVersion: string } & Props) {
   const [method, setMethod] = useState("cash"),
     [showPay, setShowPay] = useState(false),
     [url, setUrl] = useState(""),
     [info, setInfo] = useState("");
   const { busy, error, run } = useAction();
+  const customer = customers.find((c) => c.id === invoice.customer_id);
+  const recipient = invoice.details?.email || customer?.profile?.billing_email || customer?.email;
+  const phone = customer?.phone || customer?.profile?.alternate_phone;
+  const subject =
+    (invoice.details?.shop?.shop_name || engine.config.shop_name) + " invoice " + invoice.reference;
+  const message = encodeURIComponent(
+    subject + " · " + money(invoice.amount_cents - invoice.opening_credit_cents) + " due\n" + url,
+  );
   const post = <T,>(suffix: string, body: unknown = {}) =>
     api<T>("/api/invoices/" + invoice.id + "/" + suffix, jsonBody("POST", body));
   return (
     <Modal title="Invoice" close={close} busy={busy}>
-      <article className="invoice-paper">
-        <small>CAPPY’S ELECTRICAL</small>
-        <h3>{invoice.reference}</h3>
-        <Status value={invoice.status} />
-        <dl>
-          <dt>Bill to</dt>
-          <dd>{invoice.customer_name}</dd>
-          <dt>Work performed</dt>
-          <dd>{invoice.description}</dd>
-          <dt>Due date</dt>
-          <dd>{dateText(invoice.due_date)}</dd>
-          <dt>Invoice total</dt>
-          <dd className="price">{money(invoice.amount_cents)}</dd>
-          {invoice.opening_credit_cents > 0 && (
-            <>
-              <dt>Prior payments</dt>
-              <dd>{money(invoice.opening_credit_cents)}</dd>
-            </>
-          )}
-          <dt>Balance due</dt>
-          <dd>
-            {money(
-              invoice.status === "paid" ? 0 : invoice.amount_cents - invoice.opening_credit_cents,
-            )}
-          </dd>
-        </dl>
-      </article>
+      <InvoicePaper invoice={invoice} engine={engine} logoVersion={logoVersion} />
+      {createPortal(
+        <div id="invoice-print" aria-hidden="true">
+          <InvoicePaper invoice={invoice} engine={engine} logoVersion={logoVersion} />
+        </div>,
+        document.body,
+      )}
       <ErrorLine text={error} />
       {info && <p role="status">{info}</p>}
       {url && (
-        <label>
-          Customer checkout link
-          <input readOnly value={url} onFocus={(e) => e.target.select()} />
-          <button
-            className="subtle"
-            onClick={() =>
-              void run(async () => {
-                await navigator.clipboard.writeText(url);
-                setInfo("Link copied.");
-              })
-            }
-          >
-            Copy link
-          </button>
-        </label>
+        <div>
+          <label>
+            Customer checkout link
+            <input readOnly value={url} onFocus={(e) => e.target.select()} />
+          </label>
+          <div className="tile-actions">
+            {recipient && (
+              <a
+                className="contact-action"
+                href={
+                  "mailto:" +
+                  encodeURIComponent(recipient) +
+                  "?subject=" +
+                  encodeURIComponent(subject) +
+                  "&body=" +
+                  message
+                }
+              >
+                Email link
+              </a>
+            )}
+            {phone && (
+              <a
+                className="contact-action"
+                href={"sms:" + encodeURIComponent(phone) + "?body=" + message}
+              >
+                Text link
+              </a>
+            )}
+            <button
+              className="subtle"
+              onClick={() =>
+                void run(async () => {
+                  await navigator.clipboard.writeText(url);
+                  setInfo("Link copied.");
+                })
+              }
+            >
+              Copy link
+            </button>
+          </div>
+        </div>
       )}
       <div className="form-actions wrap">
         <button className="subtle" onClick={() => window.print()}>
@@ -355,7 +275,14 @@ export function Receipt({ invoice, close, saved }: { invoice: Invoice } & Props)
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  setUrl((await post<{ url: string }>("checkout")).url);
+                  setUrl(
+                    (
+                      await api<{ url: string }>(
+                        "/api/checkout/links",
+                        jsonBody("POST", { id: invoice.id, kind: "invoice" }),
+                      )
+                    ).url,
+                  );
                 })
               }
             >
@@ -389,7 +316,10 @@ export function Receipt({ invoice, close, saved }: { invoice: Invoice } & Props)
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  await post("close-checkout");
+                  await api(
+                    "/api/checkout/links/revoke",
+                    jsonBody("POST", { id: invoice.id, kind: "invoice" }),
+                  );
                   setUrl("");
                   setInfo("Any open checkout link is closed.");
                 })

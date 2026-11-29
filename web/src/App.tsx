@@ -1,3 +1,7 @@
+import { PayMeSettings } from "./PayMeSettings";
+import PayMeGuest from "./PayMeGuest";
+import { BusinessCustomerForm, ItemInvoiceForm } from "./BusinessForms";
+import type { Engine } from "../../shared/business";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookUser,
@@ -38,15 +42,7 @@ import BillingPage from "./Billing";
 import Assistant from "./Assistant";
 import SettingsPage from "./SettingsPage";
 import ImportDialog from "./ImportDialog";
-import {
-  AppointmentForm,
-  CustomerForm,
-  EstimateForm,
-  InvoiceForm,
-  Receipt,
-  ScheduleForm,
-  type Editor,
-} from "./Forms";
+import { AppointmentForm, EstimateForm, Receipt, ScheduleForm, type Editor } from "./Forms";
 
 const navigation = [
   { id: "home", label: "Home", Icon: Gauge },
@@ -63,13 +59,15 @@ const pages = {
 };
 type View = keyof typeof pages;
 const route = () => {
-  const [key, id] = window.location.hash.slice(1).split("/");
+  const [key, ...parts] = window.location.hash.slice(1).split("/");
+  const id = parts.join("/");
   return {
     view: (Object.hasOwn(pages, key) ? key : "home") as View,
     id: id || "",
   };
 };
 type Data = {
+  engine: Engine;
   metrics: Metrics;
   customers: Customer[];
   settings: Settings;
@@ -262,6 +260,13 @@ function Desk({
   );
 }
 export default function App() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  if (hash.startsWith("#pay/")) return <PayMeGuest key={hash} token={hash.slice(5)} />;
   return (
     <SessionGate>
       {(email, logout) => <Workspace key={email} email={email} logout={logout} />}
@@ -279,7 +284,7 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
   const refresh = useCallback(async () => {
     const seq = ++revision.current;
     try {
-      const [dash, customers, config, est, bills, inv, desk] = await Promise.all([
+      const [dash, customers, config, est, bills, inv, desk, engine] = await Promise.all([
         api<{ metrics: Metrics }>("/api/dashboard"),
         allCustomers(),
         api<Pick<Data, "settings" | "connections" | "brand_version">>("/api/settings"),
@@ -287,9 +292,11 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
         api<{ billing: Billing[] }>("/api/billing"),
         api<{ invoices: Invoice[] }>("/api/invoices"),
         api<{ reception: Reception[] }>("/api/reception"),
+        api<Engine>("/api/checkout"),
       ]);
       if (seq !== revision.current) return;
       setData({
+        engine,
         metrics: dash.metrics,
         customers,
         ...config,
@@ -321,6 +328,7 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
       window.removeEventListener("hashchange", change);
     };
   }, [refresh]);
+  const PageIcon = navigation.find((n) => n.id === view)?.Icon || Settings2;
   const deskReady = Boolean(data);
   useEffect(() => {
     if (deskReady && view === "home" && id === "desk") {
@@ -385,10 +393,17 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
       </header>
       <main className="workspace" id="workspace-main" tabIndex={-1}>
         {!(view === "customers" && id) && (
-          <div className="page-head">
-            <div>
-              <div className="kicker">{view === "home" ? today : "Cappy’s Electrical"}</div>
-              <h1 className={view === "home" ? "ledger-title" : undefined}>{pages[view]}</h1>
+          <div className={"page-head " + (view === "home" ? "" : "interior-head head-" + view)}>
+            <div className={view === "home" ? undefined : "instrument-title"}>
+              {view !== "home" && (
+                <span className="instrument-mark" aria-hidden="true">
+                  <PageIcon />
+                </span>
+              )}
+              <div>
+                <div className="kicker">{view === "home" ? today : "The Electric Ledger"}</div>
+                <h1 className={view === "home" ? "ledger-title" : undefined}>{pages[view]}</h1>
+              </div>
             </div>
             <div className="actions wrap">
               {view === "home" && (
@@ -423,6 +438,14 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
               )}
               {view === "billing" && (
                 <>
+                  <button
+                    className="subtle"
+                    disabled={!data}
+                    onClick={() => setEditor({ type: "schedule" })}
+                  >
+                    <RefreshCw size={17} />
+                    New recurring bill
+                  </button>
                   <button
                     className="subtle"
                     disabled={!data}
@@ -464,7 +487,7 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
         )}
         {view === "home" && <Instruments metrics={data?.metrics || null} />}
         {!data && !failed && <p role="status">Opening your shop workspace…</p>}
-        {view === "settings" && <OwnerAccount email={email} logout={logout} />}
+
         {data && (
           <>
             {view === "home" && <Desk data={data} edit={setEditor} refresh={refresh} />}
@@ -474,6 +497,8 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
               ) : (
                 <Customers
                   customers={data.customers}
+                  bills={data.bills}
+                  edit={setEditor}
                   select={(key) => {
                     window.location.hash = "customers/" + encodeURIComponent(key);
                   }}
@@ -482,7 +507,8 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
             {view === "billing" && (
               <BillingPage
                 key={id}
-                initialSection={id === "recurring" ? "recurring" : "invoices"}
+                initialSection={id.split("/")[0] === "recurring" ? "recurring" : "invoices"}
+                initialCustomer={id.split("/")[1] || ""}
                 bills={data.bills}
                 invoices={data.invoices}
                 edit={setEditor}
@@ -490,12 +516,20 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
               />
             )}
             {view === "settings" && (
-              <SettingsPage
-                key={version}
-                settings={data.settings}
-                connections={data.connections}
-                onSave={saved}
-              />
+              <>
+                <PayMeSettings
+                  engine={data.engine}
+                  changed={() => saved("Checkout settings saved.")}
+                  createSchedule={() => setEditor({ type: "schedule" })}
+                />
+                <SettingsPage
+                  key={version}
+                  settings={data.settings}
+                  connections={data.connections}
+                  onSave={saved}
+                />
+                <OwnerAccount email={email} logout={logout} />
+              </>
             )}
             {view === "assistant" && (
               <Assistant
@@ -507,13 +541,32 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
             )}
           </>
         )}
-        {editor?.type === "customer" && <CustomerForm {...props} customer={editor.customer} />}
-        {editor?.type === "invoice" && (
-          <InvoiceForm {...props} initialAmount={editor.amount} customerId={editor.customerId} />
+        {editor?.type === "customer" && (
+          <BusinessCustomerForm {...props} customer={editor.customer} />
         )}
-        {editor?.type === "receipt" && <Receipt {...props} invoice={editor.invoice} />}
-        {editor?.type === "schedule" && (
-          <ScheduleForm {...props} customerId={editor.customerId} bill={editor.bill} />
+        {editor?.type === "invoice" && data && (
+          <ItemInvoiceForm
+            engine={data.engine}
+            {...props}
+            initialAmount={editor.amount}
+            customerId={editor.customerId}
+          />
+        )}
+        {editor?.type === "receipt" && data && (
+          <Receipt
+            logoVersion={data.brand_version}
+            engine={data.engine}
+            {...props}
+            invoice={editor.invoice}
+          />
+        )}
+        {editor?.type === "schedule" && data && (
+          <ScheduleForm
+            engine={data.engine}
+            {...props}
+            customerId={editor.customerId}
+            bill={editor.bill}
+          />
         )}
         {editor?.type === "estimate" && (
           <EstimateForm

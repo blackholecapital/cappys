@@ -45,7 +45,8 @@ export const jsonBody = (method: string, data: unknown): RequestInit => ({
 });
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { cache: "no-store", ...init });
-  if (r.status === 401 && path !== "/api/session/login") window.dispatchEvent(new Event("cappys-session-ended"));
+  if (r.status === 401 && path !== "/api/session/login")
+    window.dispatchEvent(new Event("cappys-session-ended"));
   const data = await r.json().catch(() => null);
   if (!r.ok || data === null)
     throw new Error(data?.error || "The workspace is unavailable. Reopen it or try again.");
@@ -134,7 +135,12 @@ export function CustomerSelect({
   return (
     <label>
       Customer
-      <select required={!optional} value={id} onChange={(e) => setId(e.target.value)}>
+      <select
+        aria-label="Customer"
+        required={!optional}
+        value={id}
+        onChange={(e) => setId(e.target.value)}
+      >
         <option value="">{optional ? "Choose later" : "Choose a customer"}</option>
         {customers.map((c) => (
           <option key={c.id} value={c.id}>

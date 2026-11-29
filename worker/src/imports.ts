@@ -1,3 +1,4 @@
+import { profile } from "./business";
 import {
   guessMapping,
   mapRow,
@@ -24,7 +25,16 @@ type Match = {
   phone_key: string;
   address: string;
 };
-async function writeRow(env: Env, row: Imported) {
+async function writeRow(env: Env, row: Imported, source: Partial<LegacyRow>) {
+  const mapped = profile({
+    ...source,
+    first_name: source.first,
+    last_name: source.last,
+    region: source.state,
+    postal: source.zip,
+  });
+  const importedProfile = Object.fromEntries(Object.entries(mapped).filter(([, v]) => v));
+  const street = (source.address || "").trim();
   const key = await digest(row);
   if (await env.DB.prepare("SELECT id FROM imported_rows WHERE id=?").bind(key).first())
     return "skipped";
@@ -33,7 +43,7 @@ async function writeRow(env: Env, row: Imported) {
     await env.DB.prepare(
       `SELECT id,legacy_id,name,email,phone_key,address FROM customers WHERE
     (legacy_id=? AND ?<>'') OR (lower(email)=? AND ?<>'') OR
-    (lower(name)=lower(?) AND ( (?<>'' AND phone_key=?) OR (?<>'' AND lower(address)=lower(?)) OR (?='' AND ?='' AND ?='' AND ?='') ))
+    (lower(name)=lower(?) AND ( (?<>'' AND phone_key=?) OR (?<>'' AND (lower(address)=lower(?) OR (lower(address)=lower(?) AND lower(coalesce(json_extract(profile_json,'$.city'),''))=lower(?) AND lower(coalesce(json_extract(profile_json,'$.postal'),''))=lower(?)))) OR (?='' AND ?='' AND ?='' AND ?='') ))
     LIMIT 3`,
     )
       .bind(
@@ -46,6 +56,9 @@ async function writeRow(env: Env, row: Imported) {
         phone,
         row.address,
         row.address,
+        street,
+        mapped.city,
+        mapped.postal,
         row.legacy,
         row.email,
         phone,
@@ -65,11 +78,12 @@ async function writeRow(env: Env, row: Imported) {
   const statements = [
     db
       .prepare(
-        `INSERT INTO customers(id,legacy_id,name,email,phone,phone_key,address,notes,source)
-    VALUES (?,?,?,?,?,?,?,?,'csv') ON CONFLICT(id) DO UPDATE SET
+        `INSERT INTO customers(id,legacy_id,name,email,phone,phone_key,address,notes,source,profile_json)
+    VALUES (?,?,?,?,?,?,?,?,'csv',?) ON CONFLICT(id) DO UPDATE SET
     legacy_id=coalesce(customers.legacy_id,excluded.legacy_id), email=coalesce(nullif(customers.email,''),excluded.email),
     phone=coalesce(nullif(customers.phone,''),excluded.phone), phone_key=coalesce(nullif(customers.phone_key,''),excluded.phone_key),
-    notes=coalesce(nullif(customers.notes,''),excluded.notes), address=coalesce(nullif(customers.address,''),excluded.address)`,
+    notes=coalesce(nullif(customers.notes,''),excluded.notes), address=coalesce(nullif(customers.address,''),excluded.address),
+    profile_json=json_patch(excluded.profile_json,coalesce((SELECT json_group_object(key,value) FROM json_each(customers.profile_json) WHERE value<>''),'{}'))`,
       )
       .bind(
         customerId,
@@ -78,8 +92,9 @@ async function writeRow(env: Env, row: Imported) {
         row.email || null,
         row.phone || null,
         phone,
-        row.address,
+        street,
         row.notes,
+        JSON.stringify(importedProfile),
       ),
   ];
   if (row.invoice) {
@@ -206,11 +221,11 @@ export async function importCustomers(request: Request, env: Env) {
       continue;
     }
     try {
-      if ((await writeRow(env, record)) === "skipped") skipped++;
+      if ((await writeRow(env, record, input)) === "skipped") skipped++;
       else imported++;
     } catch (err) {
       if (
-        !/^(Customer identifiers|Invoice number|This customer|Duplicate invoice)/.test(
+        !/^(Customer identifiers|Invoice number|This customer|Duplicate invoice|Check the billing email|A contact or address field)/.test(
           (err as Error).message,
         )
       )

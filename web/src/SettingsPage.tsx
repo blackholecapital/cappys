@@ -166,25 +166,6 @@ export default function SettingsPage({
           <div className="settings-side">
             <section className="panel">
               <h2>
-                <CreditCard />
-                Payments
-              </h2>
-              <p>
-                {connections.payments
-                  ? "Stripe credentials configured. Payment receipts update Billing."
-                  : "Cappy’s Stripe credentials are awaiting setup. You can issue invoices and record cash, checks, or transfers."}
-              </p>
-              <a
-                className="subtle button"
-                href="https://dashboard.stripe.com/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open Stripe dashboard
-              </a>
-            </section>
-            <section className="panel">
-              <h2>
                 <Mic />
                 Office assistant
               </h2>
