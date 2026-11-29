@@ -7,6 +7,9 @@ ACCOUNT_ID="841893af4dee7e52549a8adbef936100"
 
 cd "$CAPPYS_ROOT"
 
+: "${CAPPYS_ACCESS_ISSUER:?Set the team URL for the owner-only Access application}"
+: "${CAPPYS_ACCESS_AUD:?Set the audience for the Cappy’s Access application}"
+
 for command in git node npm curl; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
@@ -20,7 +23,7 @@ npm test
 echo "Checking Cloudflare authentication..."
 CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID" npx wrangler whoami >/dev/null
 
-for service in checkout-worker blackhole-video-worker blackhole-voice-worker; do
+for service in blackhole-video-worker; do
   if ! CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID" npx wrangler deployments list --name "$service" --json --config "$WRANGLER_CONFIG" >/dev/null 2>&1; then
     echo "Required shared Worker is missing or inaccessible: $service" >&2
     exit 1

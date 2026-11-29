@@ -28,11 +28,11 @@ test("D1 is authoritative for core business records", async () => {
   }
 });
 
-test("CSV import creates recurring schedules, not customer records alone", async () => {
-  const source = await readFile(new URL("worker/src/index.ts", root), "utf8");
+test("CSV import creates only pending recurring schedules", async () => {
+  const source = await readFile(new URL("worker/src/imports.ts", root), "utf8");
   assert.match(source, /INSERT INTO recurring_billing/);
-  assert.match(source, /nextBillAt/);
-  assert.match(source, /interval/);
+  assert.match(source, /'pending'/);
+  assert.doesNotMatch(source, /startCheckout/);
 });
 
 test("voice estimates stay attached to the selected customer", async () => {
@@ -41,11 +41,11 @@ test("voice estimates stay attached to the selected customer", async () => {
   assert.match(source, /INSERT INTO estimates \(id, customer_id, transcript/);
 });
 
-test("assistant setup persists and flows into voice and video", async () => {
+test("assistant setup persists and intake uses stored channel settings", async () => {
   const source = await readFile(new URL("worker/src/index.ts", root), "utf8");
   assert.match(source, /INSERT INTO settings/);
   assert.match(source, /avatar_url: settings\.assistant\.has_avatar/);
-  assert.match(source, /syncReceptionist\(env, settings\)/);
+  assert.match(source, /inbound\(request, env, \(\) => loadSettings\(env\)\)/);
 });
 
 test("avatar images use an R2 binding with strict upload limits", async () => {
@@ -64,17 +64,18 @@ test("estimate review supports edits and checks the email before queueing", asyn
   assert.match(source, /WHERE id = \? AND status = 'draft'/);
 });
 
-test("recurring billing remains inert until explicit PayMe activation", async () => {
+test("recurring setup is separate from saving schedules", async () => {
   const source = await readFile(new URL("worker/src/index.ts", root), "utf8");
-  assert.match(source, /async function saveBilling/);
-  assert.match(source, /status\) VALUES \(\?, \?, \?, \?, \?, 'pending'\)/);
-  assert.match(source, /async function activateBilling/);
-  assert.match(source, /payme\.internal\/api\/recurring\/setup/);
+  assert.match(source, /billingActivation/);
+  assert.match(source, /startCheckout\(env,\s*billingActivation\[1\],\s*"recurring"\)/);
+  const save = source.slice(source.indexOf("async function saveBilling"), source.indexOf("async function updateBilling"));
+  assert.match(save, /'pending'/);
+  assert.doesNotMatch(save, /startCheckout/);
 });
 
 test("manual customers with a monthly amount get a billing schedule", async () => {
   const source = await readFile(new URL("worker/src/index.ts", root), "utf8");
-  assert.match(source, /if \(amountCents > 0\) statements\.push/);
+  assert.match(source, /if \(amountCents > 0\)\s+statements\.push/);
   assert.match(source, /await env\.DB\.batch\(statements\)/);
 });
 
@@ -82,7 +83,7 @@ test("one Worker serves the dashboard and API on the Cappy's domain", async () =
   const config = await readFile(new URL("worker/wrangler.toml", root), "utf8");
   assert.match(config, /\[assets\]/);
   assert.match(config, /directory = "\.\.\/web\/dist"/);
-  assert.match(config, /run_worker_first = \["\/api\/\*", "\/twilio\/\*"\]/);
+  assert.match(config, /run_worker_first = \["\/api\/\*", "\/twilio\/\*", "\/payments\/\*"\]/);
   assert.match(config, /pattern = "cappys\.blackholecapital\.xyz"/);
   assert.match(config, /custom_domain = true/);
 });

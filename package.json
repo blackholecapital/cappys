@@ -3,7 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20.0.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite --config web/vite.config.ts",
     "build": "npm run build:web && npm run types:worker && npm run check:worker",
@@ -17,14 +19,21 @@
     "deploy:api": "node scripts/deploy-with-secrets-store.mjs --config worker/wrangler.toml --store default_secrets_store --bind DEEPGRAM_API_KEY=XYZ_DEMO_DEEPGRAM_API_KEY --bind RESEND_API_KEY=XYZ_DEMO_RESEND_API_KEY --bind TWILIO_ACCOUNT_SID=XYZ_DEMO_TWILIO_ACCOUNT_SID --bind TWILIO_AUTH_TOKEN=XYZ_DEMO_TWILIO_AUTH_TOKEN --bind EILA_RUNTIME_TOKEN=XYZ_DEMO_EILA_RUNTIME_TOKEN --bind LIVEKIT_API_KEY=XYZ_DEMO_LIVEKIT_API_KEY --bind LIVEKIT_API_SECRET=XYZ_DEMO_LIVEKIT_API_SECRET"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "jose": "^6.2.18",
+    "lucide-react": "^1.83.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "stripe": "^22.6.2"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
     "@types/react": "^19.1.12",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^5.0.2",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20260826.0-alpha",
     "typescript": "^5.9.2",
     "vite": "^7.1.3",
     "wrangler": "^4.34.0"
