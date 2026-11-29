@@ -1,3 +1,7 @@
+import { customerCols, customerRecord, profile } from "./business";
+import { engineAdmin } from "./checkoutAdmin";
+import { shareLink, guestRoute } from "./guest";
+import { processorState } from "./merchant";
 import {
   defaultSettings as DEFAULT_SETTINGS,
   intervals,
@@ -15,7 +19,6 @@ import {
   closeCheckout,
   createInvoice,
   listInvoices,
-  paymentsConfigured,
   recordPayment,
   startCheckout,
   stripeWebhook,
@@ -26,6 +29,7 @@ import { askRuntime, draftEstimate } from "./runtime";
 import { secret } from "./secrets";
 
 type CustomerInput = {
+  profile?: Record<string, string>;
   name?: string;
   email?: string;
   phone?: string;
@@ -36,6 +40,8 @@ type CustomerInput = {
 };
 type AssistantInput = { message?: string };
 type BillingInput = {
+  plan_name?: string;
+  offer_id?: string | null;
   customer_id?: string;
   amount_cents?: number;
   interval?: string;
@@ -107,11 +113,25 @@ async function route(
     );
   if (!url.pathname.startsWith("/api/")) return error("Not found", 404);
   const origin = request.headers.get("origin");
-  if (request.method !== "GET" && ((origin && origin !== env.ALLOWED_ORIGIN) || request.headers.get("sec-fetch-site") === "cross-site"))
+  if (
+    request.method !== "GET" &&
+    ((origin && origin !== env.ALLOWED_ORIGIN) ||
+      request.headers.get("sec-fetch-site") === "cross-site")
+  )
     return error("This action must start from the workspace.", 403);
+  if (url.pathname.startsWith("/api/public/checkout/"))
+    return guestRoute(request, env, url.pathname);
   if (url.pathname === "/api/session" || url.pathname.startsWith("/api/session/"))
     return sessionRoute(request, url.pathname, env);
-  if (!(await sessionOwner(request, env))) return error("Sign in to Cappy’s workspace to continue.", 401);
+  if (!(await sessionOwner(request, env)))
+    return error("Sign in to Cappy’s workspace to continue.", 401);
+  if (
+    (url.pathname === "/api/checkout/links" || url.pathname === "/api/checkout/links/revoke") &&
+    request.method === "POST"
+  )
+    return shareLink(request, env);
+  if (url.pathname === "/api/checkout" || url.pathname.startsWith("/api/checkout/"))
+    return engineAdmin(request, env, url.pathname);
   if (request.method === "GET" && url.pathname === "/api/dashboard") return dashboard(env);
   if (request.method === "GET" && url.pathname === "/api/customers") return listCustomers(url, env);
   if (request.method === "POST" && url.pathname === "/api/customers")
@@ -166,7 +186,10 @@ async function route(
   const billing = url.pathname.match(/^\/api\/billing\/([^/]+)$/);
   if (request.method === "PATCH" && billing) return updateBilling(billing[1], request, env);
   if (request.method === "POST" && url.pathname === "/api/billing/connect")
-    return json({ url: "https://dashboard.stripe.com/", configured: paymentsConfigured(env) });
+    return json({
+      url: env.ALLOWED_ORIGIN + "/#settings/checkout",
+      configured: (await processorState(env)).ready,
+    });
   if (request.method === "POST" && url.pathname === "/api/assistant/message")
     return assistant(request, env);
   if (request.method === "POST" && url.pathname === "/api/video/session")
@@ -179,12 +202,17 @@ async function route(
 async function listCustomers(url: URL, env: Env) {
   const after = url.searchParams.get("after") || "";
   const r = await env.DB.prepare(
-    "SELECT id,name,email,phone,address,amount_cents,billing_status,notes FROM customers WHERE (source<>'demo' OR EXISTS(SELECT 1 FROM estimates WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM recurring_billing WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM invoices WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM reception WHERE customer_id=customers.id)) AND id>? ORDER BY id LIMIT 251",
+    "SELECT " +
+      customerCols +
+      " FROM customers WHERE (source<>'demo' OR EXISTS(SELECT 1 FROM estimates WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM recurring_billing WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM invoices WHERE customer_id=customers.id) OR EXISTS(SELECT 1 FROM reception WHERE customer_id=customers.id)) AND id>? ORDER BY id LIMIT 251",
   )
     .bind(after)
     .all<{ id: string }>();
   const customers = r.results.slice(0, 250);
-  return json({ customers, next: r.results.length > 250 ? customers.at(-1)?.id : null });
+  return json({
+    customers: customers.map(customerRecord),
+    next: r.results.length > 250 ? customers.at(-1)?.id : null,
+  });
 }
 function validateCustomer(input: CustomerInput) {
   if (typeof input.name !== "string" || !input.name.trim() || input.name.length > 200)
@@ -218,7 +246,7 @@ async function editCustomer(request: Request, env: Env, id: string) {
   if (await duplicateEmail(env, email, id))
     return error("A customer already uses this email.", 409);
   const result = await env.DB.prepare(
-    "UPDATE customers SET name=?,email=?,phone=?,phone_key=?,address=?,notes=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+    "UPDATE customers SET name=?,email=?,phone=?,phone_key=?,address=?,notes=?,profile_json=coalesce(?,profile_json),updated_at=CURRENT_TIMESTAMP WHERE id=?",
   )
     .bind(
       input.name!.trim(),
@@ -227,6 +255,7 @@ async function editCustomer(request: Request, env: Env, id: string) {
       phoneKey(input.phone || ""),
       input.address?.trim() || "",
       input.notes?.trim() || "",
+      input.profile === undefined ? null : JSON.stringify(profile(input.profile)),
       id,
     )
     .run();
@@ -244,7 +273,7 @@ async function createCustomer(request: Request, env: Env): Promise<Response> {
   if (amountCents !== 0 && !validAmount(amountCents)) return error("Enter a valid monthly amount.");
   const statements = [
     env.DB.prepare(
-      "INSERT INTO customers(id,name,email,phone,phone_key,address,notes,amount_cents,billing_status) VALUES (?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO customers(id,name,email,phone,phone_key,address,notes,amount_cents,billing_status,profile_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
     ).bind(
       id,
       input.name!.trim(),
@@ -255,6 +284,7 @@ async function createCustomer(request: Request, env: Env): Promise<Response> {
       input.notes?.trim() || "",
       amountCents,
       amountCents ? "pending" : "not_configured",
+      JSON.stringify(profile(input.profile)),
     ),
   ];
   if (amountCents > 0)
@@ -429,7 +459,7 @@ async function approveEstimate(id: string, request: Request, env: Env) {
 async function listBilling(env: Env): Promise<Response> {
   const result = await env.DB.prepare(
     `
-    SELECT r.id, r.customer_id, r.amount_cents, r.interval, r.next_bill_at, r.status, r.stripe_subscription_id,
+    SELECT r.id, r.customer_id, r.amount_cents, r.interval, r.next_bill_at, r.status, r.stripe_subscription_id, r.plan_name,r.offer_id,
       c.name customer_name, c.email customer_email, c.address customer_address
     FROM recurring_billing r JOIN customers c ON c.id = r.customer_id
     ORDER BY CASE r.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 WHEN 'setup_pending' THEN 2 ELSE 3 END, c.name
@@ -438,9 +468,10 @@ async function listBilling(env: Env): Promise<Response> {
   return json({ billing: result.results });
 }
 
-function validateBilling(input: BillingInput): string | null {
+function validateBilling(input: BillingInput, authorizedZero = false): string | null {
   if (!input.customer_id?.trim()) return "Customer is required";
-  if (!validAmount(input.amount_cents)) return "Billing amount must be greater than zero";
+  if (!validAmount(input.amount_cents) && !(authorizedZero && input.amount_cents === 0))
+    return "Billing amount must be greater than zero";
   if (input.next_bill_at && !isoDate(input.next_bill_at)) return "Choose a valid first bill date";
   if (!intervals.includes(input.interval || "")) return "Choose a valid billing interval";
   return null;
@@ -450,6 +481,23 @@ async function saveBilling(request: Request, env: Env): Promise<Response> {
   const input = await readJson<BillingInput>(request);
   const validation = validateBilling(input);
   if (validation) return error(validation);
+  const offer = input.offer_id
+    ? await env.DB.prepare(
+        "SELECT id,name,amount_cents,interval FROM payme_offers WHERE id=? AND active=1",
+      )
+        .bind(input.offer_id)
+        .first<{ id: string; name: string; amount_cents: number; interval: string }>()
+    : null;
+  if (
+    input.offer_id &&
+    (!offer || offer.amount_cents !== input.amount_cents || offer.interval !== input.interval)
+  )
+    return error("The plan changed. Re-select it before saving.", 409);
+  if (
+    input.plan_name != null &&
+    (typeof input.plan_name !== "string" || input.plan_name.length > 180)
+  )
+    return error("Use a shorter plan name.");
   const customer = await env.DB.prepare("SELECT id FROM customers WHERE id = ?")
     .bind(input.customer_id)
     .first();
@@ -457,14 +505,16 @@ async function saveBilling(request: Request, env: Env): Promise<Response> {
   const id = crypto.randomUUID();
   const result = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO recurring_billing(id,customer_id,amount_cents,interval,next_bill_at,status)
-      SELECT ?,?,?,?,?,'pending' WHERE NOT EXISTS (SELECT 1 FROM recurring_billing WHERE customer_id=? AND status<>'canceled')`,
+      `INSERT INTO recurring_billing(id,customer_id,amount_cents,interval,next_bill_at,plan_name,offer_id,status)
+      SELECT ?,?,?,?,?,?,?,'pending' WHERE NOT EXISTS (SELECT 1 FROM recurring_billing WHERE customer_id=? AND status<>'canceled')`,
     ).bind(
       id,
       input.customer_id,
       input.amount_cents,
       input.interval,
       input.next_bill_at || null,
+      offer?.name || input.plan_name?.trim() || "",
+      offer?.id || null,
       input.customer_id,
     ),
     env.DB.prepare(
@@ -481,6 +531,8 @@ async function updateBilling(id: string, request: Request, env: Env) {
     .bind(id)
     .first<{
       customer_id: string;
+      plan_name: string;
+      offer_id: string | null;
       amount_cents: number;
       interval: string;
       next_bill_at: string | null;
@@ -491,8 +543,16 @@ async function updateBilling(id: string, request: Request, env: Env) {
   const body = await readJson<BillingInput>(request),
     input = { ...current, ...body };
   if (input.customer_id !== current.customer_id) return error("Choose the original customer.");
-  const invalid = validateBilling(input);
+  const invalid = validateBilling(
+    input,
+    Boolean(current.stripe_subscription_id && current.amount_cents === 0),
+  );
   if (invalid) return error(invalid);
+  if (
+    input.plan_name != null &&
+    (typeof input.plan_name !== "string" || input.plan_name.length > 180)
+  )
+    return error("Check the service plan name.");
   if (current.stripe_subscription_id) {
     if (
       input.amount_cents !== current.amount_cents ||
@@ -500,7 +560,7 @@ async function updateBilling(id: string, request: Request, env: Env) {
       (input.next_bill_at || null) !== current.next_bill_at
     )
       return error(
-        "Manage an authorized subscription’s price and dates in Cappy’s Stripe dashboard.",
+        "Pause or resume this authorized schedule here. A new price needs the customer’s authorization.",
         409,
       );
     if (!(
@@ -515,13 +575,17 @@ async function updateBilling(id: string, request: Request, env: Env) {
   const status = body.status || current.status;
   const saved = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE recurring_billing SET amount_cents=?,interval=?,next_bill_at=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?
+      `UPDATE recurring_billing SET amount_cents=?,interval=?,next_bill_at=?,status=?,plan_name=?,offer_id=CASE WHEN amount_cents=? AND interval=? AND plan_name=? THEN offer_id ELSE NULL END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?
       AND NOT EXISTS(SELECT 1 FROM checkout_sessions WHERE entity_id=? AND state IN ('creating','open'))`,
     ).bind(
       input.amount_cents,
       input.interval,
       input.next_bill_at || null,
       status,
+      input.plan_name ?? "",
+      input.amount_cents,
+      input.interval,
+      input.plan_name ?? "",
       id,
       current.status,
       id,
@@ -640,7 +704,7 @@ async function getSettingsResponse(env: Env): Promise<Response> {
     settings: await loadSettings(env),
     brand_version: brand?.value_json || "",
     connections: {
-      payments: paymentsConfigured(env),
+      payments: (await processorState(env)).ready,
       assistant: Boolean(env.EILA_RUNTIME_URL),
       ...receipt,
     },

@@ -1,6 +1,6 @@
 # Release Cappy’s Electrical
 
-The existing full-stack Worker is `cappys-api` on `cappys.blackholecapital.xyz`. It serves the dashboard, API and provider callbacks. D1 is `cappys-db`, R2 is `cappys-media` and the queue is `cappys-jobs`. The prior deployed version observed during development was `94335c1b-1824-4757-bc82-10968be0d923`.
+The existing full-stack Worker is `cappys-api` on `cappys.blackholecapital.xyz`. It serves the dashboard, API and provider callbacks. D1 is `cappys-db`, R2 is `cappys-media` and the queue is `cappys-jobs`.
 
 ## Owner sign-in
 
@@ -23,13 +23,21 @@ git pull --ff-only origin main
 bash scripts/bootstrap-blackhole.sh
 ```
 
-The bootstrap installs the locked dependencies, runs checks, resolves the live resources, applies D1 migrations and deploys the Worker and assets. It restores the tracked configuration afterward. Migration 0003 is additive and preserves customer IDs. Before the first production import, retain the original export and confirm the shop database’s recovery point.
+The bootstrap installs the locked dependencies, runs checks, resolves the live resources, applies D1 migrations and deploys the Worker and assets. It restores the tracked configuration afterward. Migration 0005 adds profile and invoice fields and the PayMe tables. It retains the earlier invoices, schedules, owners and customer IDs. Before the first production import, retain the original export and confirm the shop database’s recovery point.
 
 After deployment, verify one allowed sign-in on a phone, sign-out, the private customer route’s anonymous denial and the public health response. Open a known customer from the directory. One-time invoices, cash/check recording and manual schedules work independently of a card provider.
 
 ## Connect card payments
 
-Use Cappy’s own Stripe merchant account. Provision `CAPPYS_STRIPE_SECRET_KEY` and `CAPPYS_STRIPE_WEBHOOK_SECRET` as encrypted Worker secrets through the authenticated Cloudflare account. Supply secret values only through the secret prompts or the dashboard. The shared checkout Worker observed during this release exposes catalog checkout routes and does not implement Cappy’s earlier recurring setup adapter.
+Open Settings → PayMe checkout to manage the public shop information, invoice defaults, coupons, recurring plan catalog and offline payment instructions. Owners can issue itemized invoices and share payment requests while setting up cards.
+
+On a fresh deployment, provide one dedicated 32-byte encryption key for the shop. Retain the same secret across releases and restores. This command creates the key for a new installation.
+
+```bash
+openssl rand -base64 32 | npx wrangler secret put CAPPYS_CHECKOUT_WRAP_KEY --config worker/wrangler.toml
+```
+
+Under Processor, use the merchant key for Cappy’s own Stripe account and the signing secret for its Cappy’s webhook. The Worker verifies the merchant account and stores the pair encrypted in D1. A previously provisioned shop-specific Worker credential pair continues to work until an owner connects through Settings.
 
 In that merchant account, register `https://cappys.blackholecapital.xyz/payments/stripe` for these events using the webhook API version matching the locked Stripe SDK (`2026-08-26.dahlia`).
 
@@ -37,7 +45,7 @@ In that merchant account, register `https://cappys.blackholecapital.xyz/payments
 - `customer.subscription.updated` and `customer.subscription.deleted`
 - `invoice.paid`
 
-Settings reports whether the credential bindings are configured. A signed paid receipt provides settlement evidence. An old authorization with an unknown outcome should be reconciled in Stripe before starting another one.
+Settings displays the connection and whether it uses live or test mode. A signed paid receipt provides settlement evidence. An old authorization with an unknown outcome should be reconciled in Stripe before starting another one.
 
 ## Route the business phone
 

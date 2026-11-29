@@ -38,7 +38,7 @@ export async function dashboard(env: Env, now = new Date()) {
   >([
     env.DB.prepare(
       `WITH receipts(amount,stamp) AS (
-      SELECT amount_cents-opening_credit_cents,paid_at FROM invoices WHERE status='paid'
+      SELECT amount_cents-opening_credit_cents-discount_cents,paid_at FROM invoices WHERE status='paid'
       UNION ALL SELECT amount_cents,paid_at FROM subscription_receipts
       UNION ALL SELECT amount_cents,updated_at FROM recurring_billing WHERE status='paid')
       SELECT coalesce(sum(CASE WHEN ${within(1, 4)} THEN amount ELSE 0 END),0) paid_today_cents,
@@ -46,7 +46,7 @@ export async function dashboard(env: Env, now = new Date()) {
     ).bind(dayStart, monthStart, end, today, month),
     env.DB.prepare(
       `SELECT count(*) invoice_count, count(*) FILTER (WHERE status='paid') paid_invoices,
-      coalesce(sum(amount_cents-opening_credit_cents) FILTER (WHERE status='open'),0) receivable_cents,
+      coalesce(sum(amount_cents-opening_credit_cents-discount_cents) FILTER (WHERE status='open'),0) receivable_cents,
       count(DISTINCT customer_id) FILTER (WHERE status='open' AND due_date<?) overdue_accounts FROM invoices`,
     ).bind(today),
     env.DB.prepare("SELECT count(*) active_plans FROM recurring_billing WHERE status='active'"),
@@ -55,7 +55,7 @@ export async function dashboard(env: Env, now = new Date()) {
     ),
     env.DB.prepare(
       `SELECT coalesce(sum(n),0) coming_due_cents FROM (
-      SELECT amount_cents-opening_credit_cents n FROM invoices WHERE status='open' AND due_date BETWEEN ?1 AND date(?1,'+6 days')
+      SELECT amount_cents-opening_credit_cents-discount_cents n FROM invoices WHERE status='open' AND due_date BETWEEN ?1 AND date(?1,'+6 days')
       UNION ALL SELECT amount_cents FROM recurring_billing WHERE status IN ('pending','setup_pending','active') AND date(next_bill_at) BETWEEN ?1 AND date(?1,'+6 days'))`,
     ).bind(today),
     env.DB.prepare(

@@ -1,3 +1,4 @@
+import type { Profile, Line, InvoiceDetails } from "./business";
 export const defaultSettings = {
   assistant: {
     personality: "Friendly, patient and direct. Speak plainly and keep answers short.",
@@ -22,6 +23,8 @@ export type Connections = {
   last_sms: string | null;
 };
 export type Customer = {
+  profile?: Partial<Profile>;
+  legacy_id?: string | null;
   id: string;
   name: string;
   email: string | null;
@@ -44,6 +47,8 @@ export type Estimate = {
   email_state?: string;
 };
 export type Billing = {
+  plan_name?: string;
+  offer_id?: string | null;
   id: string;
   customer_id: string;
   customer_name: string;
@@ -55,6 +60,12 @@ export type Billing = {
   status: string;
 };
 export type Invoice = {
+  lines?: Line[];
+  details?: InvoiceDetails;
+  gross_cents?: number;
+  discount_cents?: number;
+  coupon_code?: string;
+  created_at?: string;
   id: string;
   customer_id: string;
   customer_name: string;
@@ -91,7 +102,7 @@ export type Metrics = {
   open_estimates: number;
   calls_answered: number;
 };
-export const intervals = ["weekly", "monthly", "quarterly", "yearly"];
+export const intervals = ["weekly", "monthly", "quarterly", "6_months", "yearly"];
 export function phoneKey(phone: string) {
   const digits = phone.replace(/\D/g, "");
   return digits.length === 10 ? "1" + digits : digits;

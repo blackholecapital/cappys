@@ -1,3 +1,4 @@
+import { cadence } from "../../shared/business";
 import { useState } from "react";
 import { CreditCard, ReceiptText, Repeat2 } from "lucide-react";
 import type { Billing, Invoice } from "../../shared/model";
@@ -15,19 +16,23 @@ import {
 } from "./ui";
 export default function BillingPage({
   initialSection,
+  initialCustomer,
   bills,
   invoices,
   edit,
   changed,
 }: {
   initialSection: "invoices" | "recurring";
+  initialCustomer: string;
   bills: Billing[];
   invoices: Invoice[];
   edit: (v: Editor) => void;
   changed: () => void;
 }) {
   const [section, setSection] = useState<"invoices" | "recurring">(initialSection),
-    [search, setSearch] = useState(""),
+    [search, setSearch] = useState(
+      bills.find((b) => b.customer_id === initialCustomer)?.customer_name || "",
+    ),
     [link, setLink] = useState<{ id: string; url: string } | null>(null);
   const { busy, error, run } = useAction(),
     term = search.trim().toLowerCase();
@@ -38,8 +43,8 @@ export default function BillingPage({
   const activate = (b: Billing) =>
     run(async () => {
       const v = await api<{ url: string }>(
-        "/api/billing/" + b.id + "/activate",
-        jsonBody("POST", {}),
+        "/api/checkout/links",
+        jsonBody("POST", { id: b.id, kind: "recurring" }),
       );
       setLink({ id: b.id, url: v.url });
       changed();
@@ -117,7 +122,8 @@ export default function BillingPage({
                 <span>
                   <b>{b.customer_name}</b>
                   <small>
-                    {human(b.interval)} ·{" "}
+                    {b.plan_name ? b.plan_name + " · " : ""}
+                    {cadence(b.interval)} ·{" "}
                     {b.next_bill_at ? dateText(b.next_bill_at) : "No first date set"}
                   </small>
                 </span>
@@ -136,13 +142,16 @@ export default function BillingPage({
                     {b.status === "pending" ? "Start autopay" : "View authorization link"}
                   </button>
                 )}
-                {b.status === "setup_pending" && (
+                {(b.status === "setup_pending" || link?.id === b.id) && (
                   <button
                     className="link-btn"
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
-                        await api("/api/billing/" + b.id + "/close-checkout", jsonBody("POST", {}));
+                        await api(
+                          "/api/checkout/links/revoke",
+                          jsonBody("POST", { id: b.id, kind: "recurring" }),
+                        );
                         setLink(null);
                         changed();
                       })

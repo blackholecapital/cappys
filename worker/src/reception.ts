@@ -1,3 +1,4 @@
+import { customerCols, customerRecord, invoiceSelect, invoiceRecord } from "./business";
 import { phoneKey, type Settings } from "../../shared/model";
 import { error, json, readJson } from "./http";
 import { secret } from "./secrets";
@@ -227,26 +228,24 @@ export async function saveAppointment(request: Request, env: Env, id?: string) {
   return json({ id, status });
 }
 export async function customerHistory(env: Env, id: string) {
-  const customer = await env.DB.prepare(
-    "SELECT id,name,email,phone,address,amount_cents,billing_status,notes FROM customers WHERE id=?",
-  )
+  const customer = await env.DB.prepare("SELECT " + customerCols + " FROM customers WHERE id=?")
     .bind(id)
     .first();
   if (!customer) return error("Customer not found.", 404);
-  const results = await env.DB.batch([
+  const results = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(selectReception + " WHERE r.customer_id=? ORDER BY r.created_at DESC").bind(id),
-    env.DB.prepare("SELECT * FROM invoices WHERE customer_id=? ORDER BY created_at DESC").bind(id),
+    env.DB.prepare(invoiceSelect + " WHERE i.customer_id=? ORDER BY i.created_at DESC").bind(id),
     env.DB.prepare(
       "SELECT id,summary,total_cents,status,created_at,customer_id FROM estimates WHERE customer_id=? ORDER BY created_at DESC",
     ).bind(id),
     env.DB.prepare(
-      "SELECT id,amount_cents,interval,status,next_bill_at FROM recurring_billing WHERE customer_id=? ORDER BY created_at DESC",
+      "SELECT id,customer_id,plan_name,offer_id,amount_cents,interval,status,next_bill_at FROM recurring_billing WHERE customer_id=? ORDER BY created_at DESC",
     ).bind(id),
   ]);
   return json({
-    customer,
+    customer: customerRecord(customer),
     reception: results[0].results,
-    invoices: results[1].results,
+    invoices: results[1].results.map(invoiceRecord),
     estimates: results[2].results,
     billing: results[3].results,
   });

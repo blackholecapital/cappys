@@ -8,13 +8,13 @@ A maximum of two privately provisioned owners sign in with email and password. E
 
 ## Regular and recurring billing
 
-An invoice records the customer, amount, work description, reference and optional due date. Cappy can print it, record cash, check or transfer, or create a customer-facing Stripe Checkout link for the unpaid balance. Close an outstanding checkout before recording an offline payment.
+Cappy’s adapts the basket, coupon and subscription-offer models from [PayMe v3 Pro](https://github.com/blackholecapital/PayMe-v3-Pro/tree/3c40dbc644d4707cdbfc445d8d6efb88bacb2a2e) to a single-shop D1 ledger. Owner-only Settings manages the merchant profile, payment methods, coupons and plan catalog. The customer-facing payment request opens on Cappy’s domain. Card details go directly to Stripe’s hosted processor.
 
-A recurring schedule is pending until Cappy starts setup and the customer completes hosted authorization. Setup stores the provider request parameters and a stable idempotency key before contacting Stripe. Reopening the same authorization retrieves the same session. A session with an uncertain outcome beyond the provider’s idempotency window requires reconciliation. Existing external authorizations from the previous release require reconciliation in the same merchant account before issuing another.
+Invoices snapshot the shop and customer billing details at issue. Each line stores a description, quantity and unit price in cents. Extended prices round once per line. Coupon discounts apply to the item subtotal, then the entered tax and prior credits determine the amount due. Older invoices and imports display as one line and retain their original balances. Printed bills include the item table, totals and terms.
 
-The signed webhook reconciles invoice payment, subscription status and recurring receipts. Receipt IDs prevent duplicate monthly totals. Cappy can pause or resume collection in the workspace. Authorized price and cadence changes are managed in Cappy’s Stripe account and reconciled from subscription events.
+An owner can issue a discounted invoice or share a revocable payment request where the customer can enter a code. A discount applied at issue consumes one use. A customer-entered discount reserves one use when checkout starts. A confirmed expiry releases the reservation. A signed payment receipt consumes it. A fully discounted one-time bill settles locally and contributes zero cash to the gauges. The database enforces coupon use limits across simultaneous requests.
 
-The source review found checkout and voice paths in the old client that the bound Workers did not implement. This release uses Cappy’s merchant account for Checkout and processes Cappy’s signed inbound forms on the shop domain.
+Create a custom schedule or choose a named recurring plan in Billing or on a customer tile. Each customer authorizes their own recurring amount and frequency. A recurring coupon reduces the displayed amount each cycle and consumes one use per authorization. The stored request and provider idempotency key preserve retries. Signed subscription and payment events reconcile status, collection, and receipts. Owners can pause and resume collection. Shared payment links expose the order and public shop contact details. Customer records, owner Settings and billing history require an owner session.
 
 ## Legacy billing exports
 

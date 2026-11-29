@@ -1118,37 +1118,6 @@ summary span {
     padding-inline: 0.5rem;
   }
 }
-@media print {
-  body:has(dialog[open]) * {
-    visibility: hidden;
-  }
-  body:has(dialog[open]) dialog,
-  body:has(dialog[open]) .invoice-paper,
-  body:has(dialog[open]) .invoice-paper * {
-    visibility: visible;
-  }
-  body:has(dialog[open]) dialog {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    width: 100%;
-    max-width: 100%;
-    max-height: none;
-    border: 0;
-    box-shadow: none;
-    background: white;
-  }
-  dialog::backdrop {
-    background: transparent;
-  }
-  dialog:has(.invoice-paper) > :not(.invoice-paper) {
-    display: none;
-  }
-  .invoice-paper {
-    background: white;
-    border: 0;
-  }
-}
 @media (max-width: 680px) {
   body {
     min-width: 0;
@@ -1630,5 +1599,650 @@ summary span {
   }
   .ledger-title {
     font-size: clamp(2.15rem, 9vw, 2.85rem);
+  }
+}
+
+/* Each department uses a smaller section of the hand-engraved instrument artwork. */
+.interior-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 13px;
+  padding: 23px clamp(19px, 3vw, 35px);
+  min-height: 112px;
+  background: linear-gradient(105deg, #3b201d, #542923 55%, #36231f);
+  color: #fff1cf;
+  border: 1px solid #684633;
+  box-shadow:
+    inset 0 0 0 4px #38221c,
+    inset 0 0 0 5px #ab8055;
+}
+.interior-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 45%;
+  z-index: -1;
+  background-image:
+    linear-gradient(90deg, #4b2723, transparent 45%, #35211c40),
+    url("./assets/electric-engraving.webp");
+  background-position:
+    center,
+    50% 52%;
+  background-size: cover, 220%;
+  opacity: 0.27;
+  pointer-events: none;
+}
+.head-customers::before {
+  background-position:
+    center,
+    0% 46%;
+}
+.head-billing::before {
+  background-position:
+    center,
+    50% 59%;
+}
+.head-assistant::before {
+  background-position:
+    center,
+    100% 38%;
+}
+.head-settings::before {
+  background-position:
+    center,
+    8% 20%;
+}
+.interior-head h1 {
+  font:
+    700 clamp(2rem, 4vw, 3.1rem)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  color: #fff0ce;
+}
+.interior-head .kicker {
+  color: #edd09d;
+}
+.interior-head .subtle {
+  background: #fff4e5;
+  color: #43251e;
+  border-color: #d8b783;
+}
+.interior-head .primary {
+  background: #94442d;
+  border: 1px solid #e1a877;
+}
+.record-heading.interior-head .initials,
+.customer-tile .initials {
+  color: #f6dfb4;
+  background: linear-gradient(135deg, #763e2f, #462822);
+  border: 2px solid #c59a65;
+  box-shadow: inset 0 0 0 2px #4d3224;
+  border-radius: 50%;
+}
+.panel h2 svg,
+.form-actions svg,
+.contact-action svg,
+.tile-plan svg,
+.tile-address svg {
+  color: #965b39;
+}
+dialog {
+  border-top: 3px solid #a7764e;
+  max-height: 90dvh;
+}
+.dialog-head {
+  border-bottom: 1px solid #d8c6ab;
+  padding-bottom: 12px;
+}
+.dialog-head h2 {
+  font:
+    700 clamp(1.5rem, 3vw, 2rem)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.customer-tile {
+  border-top: 3px solid #a4784e;
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.tile-record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+}
+.tile-record strong,
+.tile-record small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tile-record > svg {
+  color: #987b60;
+}
+.tile-address {
+  margin: 0;
+}
+.tile-actions,
+.option-row,
+.contact-type {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.contact-action,
+.tile-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  color: #563726;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 0.88rem;
+}
+.contact-action {
+  padding: 5px 10px;
+  background: #f7f0e4;
+  border: 1px solid #ddceb8;
+  border-radius: 6px;
+}
+.contact-action.missing {
+  color: #716a62;
+  background: transparent;
+}
+.contact-action.missing svg {
+  color: #847e73;
+}
+.tile-plan {
+  border-top: 1px solid #e0d3bd;
+  margin-top: auto;
+  padding: 9px 0 0;
+  text-align: left;
+  width: 100%;
+}
+.tile-plan b {
+  margin-left: auto;
+}
+.customer-filter {
+  margin-left: auto;
+}
+.engine-panel,
+.owner-account,
+.contact-type {
+  margin-bottom: 18px;
+}
+.engine-state {
+  font-size: 0.85rem;
+  color: #63503b;
+}
+.engine-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #ddcfb8;
+  gap: 3px;
+  margin: 12px 0 18px;
+}
+.engine-tabs button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 13px;
+  min-height: 43px;
+  font-weight: 650;
+  color: #665242;
+  border-bottom: 3px solid transparent;
+}
+.engine-tabs button[aria-pressed="true"] {
+  border-bottom-color: #a76237;
+  color: #622e21;
+  background: #f8edda;
+}
+.engine-form,
+.engine-form form,
+.catalog {
+  display: grid;
+  gap: 13px;
+}
+.engine-form .primary,
+.engine-form .subtle,
+.catalog .link-btn {
+  justify-self: start;
+}
+.engine-form label,
+.catalog label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+.engine-form details {
+  padding: 10px 0;
+}
+.engine-form details summary {
+  cursor: pointer;
+}
+.catalog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  gap: 15px;
+  text-align: left;
+  border-bottom: 1px solid #ddcfbd;
+}
+.catalog-row small {
+  display: block;
+}
+.catalog-row > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.catalog + .link-btn {
+  margin-top: 14px;
+}
+label.tick-label,
+.engine-form label.tick-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin: 0;
+}
+.tick-label input {
+  width: 18px;
+  height: 18px;
+}
+.option-row {
+  gap: 20px;
+}
+.field-heading {
+  margin: 12px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #563728;
+}
+.invoice-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto auto;
+  align-items: end;
+  gap: 8px;
+  background: #f8f2e7;
+  border: 1px solid #dfd0b9;
+  border-radius: 8px;
+  padding: 11px;
+  margin-bottom: 10px;
+}
+.invoice-entry .work-line {
+  grid-column: 1/-1;
+}
+.invoice-entry label {
+  margin: 0;
+}
+.extended {
+  padding-bottom: 12px;
+  font-weight: 700;
+}
+.invoice-entry .icon-btn {
+  margin-bottom: 2px;
+}
+.ledger-totals {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+}
+.ledger-totals > span,
+.ledger-totals > strong {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+}
+.ledger-totals > strong {
+  border-top: 1px solid #c7af8b;
+  padding: 8px 0;
+  font-size: 1.12rem;
+}
+.business-paper {
+  background: #fffaf0;
+  padding: 20px;
+  color: #30271f;
+}
+.business-paper header,
+.paper-address {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+.business-paper header {
+  border-block: 3px double #855b3b;
+  padding: 14px 0;
+  align-items: flex-start;
+}
+.business-paper header > div:last-child {
+  text-align: right;
+}
+.invoice-emblem {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font:
+    700 1.35rem Georgia,
+    serif;
+  color: #663729;
+}
+.business-paper header small,
+.business-paper header .status,
+.paper-address > div > * {
+  display: block;
+}
+.business-paper header h3 {
+  font:
+    700 1.65rem Georgia,
+    serif;
+  margin: 0;
+}
+.paper-address {
+  padding: 18px 0;
+  line-height: 1.4;
+  font-size: 0.88rem;
+}
+.paper-address > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.paper-address > div:last-child {
+  text-align: right;
+}
+.paper-lines {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.88rem;
+}
+.paper-lines td,
+.paper-lines th {
+  padding: 8px 4px;
+  text-align: right;
+  border-bottom: 1px solid #d7c9b5;
+}
+.paper-lines th {
+  font-weight: 700;
+  border-block: 1px solid #b59a74;
+}
+.paper-lines td:first-child,
+.paper-lines th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+  width: 52%;
+}
+.business-paper footer {
+  border-top: 1px solid #c8b598;
+  margin-top: 16px;
+  padding-top: 9px;
+  font-style: italic;
+  color: #66503b;
+}
+.guest-wrap {
+  min-height: 100dvh;
+  padding: clamp(16px, 5vw, 60px) 12px;
+  background: #332520;
+}
+.guest-checkout {
+  max-width: 600px;
+  margin: auto;
+  background: #fffaf0;
+  border: 2px solid #ad865c;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.guest-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 24px;
+  color: #ffedca;
+  background: #582d28;
+  border-bottom: 3px double #c19a62;
+}
+.guest-heading > span {
+  font:
+    700 1.45rem Georgia,
+    serif;
+}
+.guest-heading small {
+  color: #edd9b7;
+  margin-left: auto;
+}
+.guest-checkout section {
+  padding: clamp(15px, 4vw, 30px);
+  display: grid;
+  gap: 12px;
+}
+.guest-checkout h1 {
+  font:
+    700 2.1rem Georgia,
+    serif;
+}
+.guest-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 10px 0;
+  border-bottom: 1px solid #d9c9ac;
+}
+.guest-lines strong,
+.guest-lines small,
+.guest-checkout footer > * {
+  display: block;
+}
+.guest-lines strong {
+  overflow-wrap: anywhere;
+}
+.guest-checkout footer {
+  padding-top: 12px;
+  border-top: 1px solid #d7cbb7;
+}
+.coupon-entry {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+.coupon-entry label {
+  flex: 1;
+  min-width: 0;
+}
+.coupon-entry label svg {
+  vertical-align: middle;
+}
+@media (max-width: 680px) {
+  .interior-head {
+    align-items: flex-start;
+    gap: 13px;
+    padding: 18px;
+    min-height: 94px;
+  }
+  .interior-head .actions {
+    gap: 5px;
+  }
+  .interior-head .actions button {
+    font-size: 0.86rem;
+  }
+  .record-heading.interior-head {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .record-heading .initials.large {
+    display: none;
+  }
+  .engine-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .engine-tabs button {
+    font-size: 0.87rem;
+    padding-inline: 5px;
+  }
+  .engine-state {
+    max-width: 135px;
+  }
+  .invoice-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 5px;
+    padding: 8px;
+  }
+  .extended {
+    font-size: 0.85rem;
+  }
+  .customer-tile .tile-actions a,
+  .tile-plan {
+    min-height: 44px;
+  }
+  .business-paper {
+    padding: 10px;
+  }
+  .paper-lines {
+    font-size: 0.78rem;
+  }
+  .paper-address {
+    gap: 8px;
+  }
+  .business-paper header {
+    gap: 6px;
+  }
+  .invoice-emblem {
+    font-size: 1rem;
+  }
+  .engine-panel .section-head {
+    align-items: flex-start;
+  }
+}
+/* Brass rings and a cream instrument face echo the shop's full-size gauges. */
+.instrument-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(11px, 2vw, 23px);
+  min-width: 0;
+}
+.instrument-title h1 {
+  overflow-wrap: anywhere;
+}
+.instrument-mark {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 55px;
+  height: 55px;
+  color: #573727;
+  border: 1px solid #302019;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #fff0c5, #92613e 30%, #4b352c 48%, #e6c78a 66%, #6c4737 88%);
+  box-shadow: 0 2px 5px #27170f70;
+}
+.instrument-mark::before,
+.instrument-mark::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+}
+.instrument-mark::before {
+  inset: 4px;
+  border: 1px solid #573c2a;
+  background: repeating-conic-gradient(from -34deg, #5f4631 0 1.4deg, #ecd59e 1.6deg 13deg);
+}
+.instrument-mark::after {
+  inset: 9px;
+  background: radial-gradient(circle at 30% 30%, #fff0c6, #dfbe80);
+  border: 1px solid #9f8157;
+}
+.instrument-mark svg {
+  width: 43%;
+  height: 43%;
+  stroke-width: 1.6;
+}
+.invoice-emblem .instrument-mark {
+  width: 37px;
+  height: 37px;
+  box-shadow: none;
+}
+.invoice-emblem .instrument-mark::after {
+  inset: 6px;
+}
+.tile-plan b {
+  line-height: 1.15;
+  text-align: right;
+  white-space: nowrap;
+}
+.tile-plan b small {
+  display: block;
+  color: #745e46;
+  font-weight: 500;
+}
+@media (max-width: 680px) {
+  .instrument-title .instrument-mark,
+  .record-heading .instrument-mark {
+    width: 39px;
+    height: 39px;
+  }
+  .instrument-mark::after {
+    inset: 7px;
+  }
+}
+.invoice-shop-logo {
+  max-width: 86px;
+  max-height: 42px;
+  object-fit: contain;
+}
+#invoice-print {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 15mm;
+    size: auto;
+  }
+  body:has(#invoice-print) {
+    display: block;
+    margin: 0;
+    min-width: 0;
+    overflow: visible;
+    background: white;
+  }
+  body:has(#invoice-print) #root,
+  body:has(#invoice-print) dialog[open] {
+    display: none !important;
+  }
+  dialog::backdrop {
+    background: transparent;
+  }
+  body > #invoice-print {
+    display: block;
+    width: 100%;
+  }
+  #invoice-print .business-paper {
+    border: 0;
+    padding: 0;
+    background: white;
+    display: block;
+  }
+  #invoice-print .business-paper header,
+  #invoice-print .paper-address,
+  #invoice-print .ledger-totals,
+  #invoice-print .paper-lines tr {
+    break-inside: avoid;
+  }
+  #invoice-print .paper-lines thead {
+    display: table-header-group;
   }
 }

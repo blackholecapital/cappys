@@ -3,8 +3,20 @@ import { intervals, isoDate, validAmount } from "./model";
 export const fields = {
   legacy: ["Customer ID", "Account number", "Customer number", "Client ID", "Account #"],
   name: ["Customer name", "Name", "Customer", "Company", "Company name", "Bill to", "Client name"],
-  first: ["First name", "Given name"],
-  last: ["Last name", "Surname"],
+  company: ["Company", "Company name", "Business name", "Organization"],
+  title: ["Job title", "Contact role", "Department"],
+  alternate_phone: ["Alternate phone", "Secondary phone"],
+  billing_email: ["Billing email", "Accounts payable email"],
+  address2: ["Address 2", "Unit", "Suite"],
+  country: ["Country", "Service country"],
+  billing_street: ["Billing address", "Billing street", "Bill to street"],
+  billing_address2: ["Billing address 2", "Billing suite"],
+  billing_city: ["Billing city"],
+  billing_region: ["Billing state", "Billing province"],
+  billing_postal: ["Billing ZIP", "Billing postal code"],
+  billing_country: ["Billing country"],
+  first: ["First name", "Given name", "Contact first name"],
+  last: ["Last name", "Surname", "Contact last name"],
   email: ["Email", "Email address", "E-mail"],
   phone: ["Phone", "Telephone", "Phone number", "Mobile"],
   address: ["Address", "Service address", "Billing address", "Street", "Address 1"],
@@ -141,7 +153,7 @@ export function normalizeRow(input: Partial<LegacyRow>): Imported {
     data[key] = (input[key] || "").trim();
     if (data[key].length > 1200) throw new Error("A field exceeds 1,200 characters.");
   }
-  const name = data.name || [data.first, data.last].filter(Boolean).join(" ");
+  const name = data.name || data.company || [data.first, data.last].filter(Boolean).join(" ");
   if (!name) throw new Error("Customer name is missing.");
   const email = data.email.toLowerCase();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
