@@ -1,0 +1,163 @@
+/* A nine-slice frame keeps the screws round and the scrolls in the corners at any width. */
+@media screen {
+  .interior-head,
+  .panel > :is(h2:first-child, .section-head, .assistant-head),
+  .dialog-head,
+  .tile-record,
+  .guest-heading,
+  .login-art,
+  .blank {
+    position: relative;
+    isolation: isolate;
+    --engraving-width: 23px 41px;
+  }
+  .interior-head::after,
+  .panel > :is(h2:first-child, .section-head, .assistant-head)::after,
+  .dialog-head::after,
+  .tile-record::after,
+  .guest-heading::after,
+  .login-art::after,
+  .blank::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border: solid transparent;
+    border-width: var(--engraving-width);
+    border-image: url("./assets/plate-frame.svg") 35 58 stretch;
+    pointer-events: none;
+  }
+  .interior-head,
+  .panel > :is(h2:first-child, .section-head, .assistant-head),
+  .dialog-head,
+  .tile-record,
+  .guest-heading {
+    color: #fff2d5;
+    background: var(--enamel);
+  }
+  .interior-head {
+    --engraving-width: 34px 57px;
+    padding-inline: clamp(25px, 3.1vw, 43px);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 2px #36261d, 0 2px 0 #b9a181, 0 6px 15px #4d311316;
+  }
+  .interior-head::after {
+    inset: 4px;
+  }
+  .panel,
+  .customer-tile {
+    --plate-gutter: clamp(16px, 2vw, 23px);
+    padding: var(--plate-gutter);
+    border: 1px solid #bea682;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 3px #fff9ee, inset 0 0 0 4px #e6d7be, 0 3px 10px #4c311410;
+  }
+  .panel > :is(h2:first-child, .section-head, .assistant-head),
+  .customer-tile > .tile-record {
+    width: auto;
+    margin: calc(0px - var(--plate-gutter)) calc(0px - var(--plate-gutter)) 16px;
+    border: 1px solid #4e3329;
+    border-bottom: 3px double #bb925c;
+    border-radius: 10px 10px 4px 4px;
+    padding: 15px clamp(19px, 2.3vw, 31px);
+  }
+  .panel > :is(.section-head, .assistant-head) {
+    flex-wrap: wrap;
+  }
+  .panel > h2:first-child,
+  .panel > :is(.section-head, .assistant-head) h2 {
+    color: #fff2d5;
+    font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  }
+  .panel h2 svg,
+  .tile-record > svg {
+    color: #e6c189;
+  }
+  .panel > .section-head > span,
+  .assistant-head small,
+  .tile-record small {
+    color: #f0d8af;
+  }
+  .customer-tile {
+    --plate-gutter: 17px;
+  }
+  .customer-tile > .tile-record {
+    --engraving-width: 20px 32px;
+    padding: 14px 21px;
+    margin-bottom: 0;
+  }
+  .tile-record:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .blank {
+    border-color: #bea682;
+  }
+  .blank::after {
+    filter: brightness(.75);
+    opacity: .72;
+  }
+  dialog {
+    --dialog-inset: clamp(14px, 2.7vw, 24px);
+    padding: var(--dialog-inset);
+    border: 2px solid #9c7953;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 3px #f4e6cd, 0 20px 72px #20130f6e;
+  }
+  dialog::backdrop {
+    background: #241a17c7;
+  }
+  .dialog-head {
+    margin: calc(0px - var(--dialog-inset)) calc(0px - var(--dialog-inset)) 18px;
+    padding: 14px clamp(19px, 3vw, 28px);
+    border-bottom: 3px double #c69b66;
+  }
+  .dialog-head h2 {
+    overflow-wrap: anywhere;
+  }
+  .dialog-head .icon-btn,
+  .assistant-head .icon-btn {
+    color: #fff2d5;
+    border: 1px solid #b1946d;
+    background: #34221ed9;
+    flex: none;
+  }
+  .dialog-head .icon-btn:hover,
+  .assistant-head .icon-btn:hover {
+    background: #694332;
+  }
+  .login-card,
+  .guest-checkout {
+    border: 2px solid #ae895e;
+    box-shadow: inset 0 0 0 3px #e5d4b5, 0 16px 52px #170d0b4d;
+  }
+  .login-art {
+    --engraving-width: 29px 49px;
+  }
+  .login-art img {
+    position: relative;
+    z-index: -2;
+  }
+  .login-art::after {
+    filter: drop-shadow(0 1px 1px #382014);
+  }
+  .guest-heading {
+    padding: 18px 25px;
+  }
+  @media (max-width: 680px) {
+    .interior-head {
+      --engraving-width: 24px 38px;
+    }
+    .engine-panel > .section-head .engine-state {
+      max-width: none;
+    }
+    .assistant-head {
+      column-gap: 8px;
+    }
+    .assistant-head a,
+    .dialog-head .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+}

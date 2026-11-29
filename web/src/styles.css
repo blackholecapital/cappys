@@ -14,6 +14,10 @@
   --line: #ded3c2;
   --paper: #fffcf5;
   --dark: #3b2821;
+  --enamel:
+    radial-gradient(ellipse at 50% 9%, #a7513960, transparent 52%),
+    repeating-linear-gradient(125deg, #e9a57308 0px 1px, transparent 1px 4px),
+    linear-gradient(113deg, #362021, #682c2a 27%, #552520 53%, #762f29 76%, #2e2020);
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 * {
@@ -1208,10 +1212,7 @@ summary span {
   outline: 1px solid #cead7a;
   outline-offset: -5px;
   border-radius: 24px 24px 37px 37px;
-  background:
-    radial-gradient(ellipse at 50% 9%, #a7513960, transparent 52%),
-    repeating-linear-gradient(125deg, #e9a57308 0px 1px, transparent 1px 4px),
-    linear-gradient(113deg, #362021, #682c2a 27%, #552520 53%, #762f29 76%, #2e2020);
+  background: var(--enamel);
   box-shadow:
     inset 0 0 0 6px #2f201d,
     inset 0 0 0 7px #a67b50,
