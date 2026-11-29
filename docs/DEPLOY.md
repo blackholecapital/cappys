@@ -1,52 +1,55 @@
-# Cappy's Electrical deployment
+# Release Cappy’s Electrical
 
-Cappy's is one full-stack Cloudflare Worker. The Worker serves the React dashboard, `/api/*`, and `/twilio/*` at `cappys.blackholecapital.xyz`; there is no separate Pages project.
+The existing full-stack Worker is `cappys-api` on `cappys.blackholecapital.xyz`. It serves the dashboard, API and provider callbacks. D1 is `cappys-db`, R2 is `cappys-media` and the queue is `cappys-jobs`. The prior deployed version observed during development was `94335c1b-1824-4757-bc82-10968be0d923`.
 
-## Deployment verified October 7, 2026
+## Owner sign-in
 
-- Live dashboard: https://cappys.blackholecapital.xyz/
-- Worker: `cappys-api`; deployment `94335c1b18244757bc8210968be0d923`.
-- D1: `cappys-db`, with both migrations applied.
-- R2: `cappys-media`; avatar objects are created when an image is uploaded from Assistant settings.
-- Queue: `cappys-jobs`, with `cappys-api` attached as its consumer.
-- Seven Secrets Store bindings reference the existing shared bundle; values were not read or copied.
-- Shared service bindings reference `checkout-worker`, `blackhole-video-worker`, and `blackhole-voice-worker`. Their application contracts still require end-to-end verification; binding a service does not prove the billing, phone, or video flow works.
-- The assistant runtime URL is not configured. Stripe account connection and Twilio number routing still require setup.
+Each of the two owners signs in on the shop homepage with an email address and password. Settings → Owner account lets them sign out or change their own password. Changing it revokes earlier sessions for that owner. Both owners can use every shop workflow.
 
-The previous bootstrap stopped after provisioning because the platform repository removed its deployment helper. Cappy's now includes its own helper and uses its installed, pinned Wrangler version.
-
-## Black Hole workspace
-
-Run this on the authenticated Black Hole/EILA sidecar:
+On a new installation apply the D1 migrations, then run the following from the release checkout for each empty slot. The helper prompts privately for the password and refuses to overwrite an occupied slot. Use the existing D1 ID from the Cloudflare account. For an already provisioned shop, normal deploys preserve its owners.
 
 ```bash
-export BLACKHOLE_WORKSPACE=/mnt/eila-hot-sidecar/workspace
-mkdir -p "$BLACKHOLE_WORKSPACE"
-if [ -d "$BLACKHOLE_WORKSPACE/cappys/.git" ]; then
-  git -C "$BLACKHOLE_WORKSPACE/cappys" pull --ff-only origin main
-else
-  git clone https://github.com/blackholecapital/cappys.git "$BLACKHOLE_WORKSPACE/cappys"
-fi
-cd "$BLACKHOLE_WORKSPACE/cappys"
+bash scripts/provision-owner.sh 1 "$DATABASE_ID"
+bash scripts/provision-owner.sh 2 "$DATABASE_ID"
+```
+
+## Deploy the merged source
+
+Use the existing authenticated Black Hole workspace and Node 22.12 or later. Optionally set `CAPPYS_EILA_RUNTIME_URL` to the approved HTTPS office assistant runtime. Run from the Cappy’s checkout on the release host.
+
+```bash
+git switch main
+git pull --ff-only origin main
 bash scripts/bootstrap-blackhole.sh
 ```
 
-The bootstrap is idempotent. It:
+The bootstrap installs the locked dependencies, runs checks, resolves the live resources, applies D1 migrations and deploys the Worker and assets. It restores the tracked configuration afterward. Migration 0003 is additive and preserves customer IDs. Before the first production import, retain the original export and confirm the shop database’s recovery point.
 
-1. Uses the deployment helper included in `cappys`; no sibling repository is required.
-2. Installs, type-checks, tests, and builds the dashboard.
-3. Verifies the authenticated Cloudflare account and required shared Workers.
-4. Creates or reuses `cappys-db`, `cappys-media`, and `cappys-jobs`.
-5. Injects the D1 ID only into a temporary deployment config and restores the committed zero UUID afterward.
-6. Applies D1 migrations.
-7. Resolves `default_secrets_store` and binds secret names through the repository's deployment helper without reading or copying secret values. The helper uses the Wrangler version pinned in `package-lock.json`.
-8. Deploys the Worker, static dashboard, and custom domain.
-9. Verifies `https://cappys.blackholecapital.xyz/api/health`.
+After deployment, verify one allowed sign-in on a phone, sign-out, the private customer route’s anonymous denial and the public health response. Open a known customer from the directory. One-time invoices, cash/check recording and manual schedules work independently of a card provider.
 
-To connect a reachable Overwatch endpoint during deployment, set `CAPPYS_EILA_RUNTIME_URL` before running the bootstrap. If omitted, the operational dashboard deploys and the assistant returns its safe not-configured response.
+## Connect card payments
 
-## After first deployment
+Use Cappy’s own Stripe merchant account. Provision `CAPPYS_STRIPE_SECRET_KEY` and `CAPPYS_STRIPE_WEBHOOK_SECRET` as encrypted Worker secrets through the authenticated Cloudflare account. Supply secret values only through the secret prompts or the dashboard. The shared checkout Worker observed during this release exposes catalog checkout routes and does not implement Cappy’s earlier recurring setup adapter.
 
-- Connect Cappy's Stripe account from Billing.
-- Point the purchased Twilio number at `https://cappys.blackholecapital.xyz/twilio/voice`.
-- Upload the assistant avatar from Assistant → Personality & avatar; it is stored in `cappys-media` R2.
+In that merchant account, register `https://cappys.blackholecapital.xyz/payments/stripe` for these events using the webhook API version matching the locked Stripe SDK (`2026-08-26.dahlia`).
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`
+- `customer.subscription.updated` and `customer.subscription.deleted`
+- `invoice.paid`
+
+Settings reports whether the credential bindings are configured. A signed paid receipt provides settlement evidence. An old authorization with an unknown outcome should be reconciled in Stripe before starting another one.
+
+## Route the business phone
+
+Verify that the number and the existing Twilio account credentials belong together. In shop Settings, save the full number with country code, the greeting, SMS acknowledgement and desired channel switches. Enable appointment intake if desired. In Twilio, set the number’s incoming webhooks to HTTP POST.
+
+| Channel | Destination |
+| --- | --- |
+| Voice | `https://cappys.blackholecapital.xyz/twilio/voice` |
+| Messaging | `https://cappys.blackholecapital.xyz/twilio/sms` |
+
+Verify with an owner-originated inbound call and text. Check the caller’s CRM history, the inbox and the Settings timestamps. Book a requested visit and confirm the agreed time with the customer. Speech transcription on estimates uses the existing Deepgram binding. Estimate email requires a functioning sender and queue. The chat runtime and existing video session service need their own end-to-end checks.
+
+## Bring over the old records and artwork
+
+Start with a representative export. Verify customer IDs and invoice numbers, compare open balances and recurring amounts, and inspect any rejected rows. Re-importing the same file should report the saved rows as already imported. In Settings, upload the original business sign or logo as PNG, JPEG or WebP, up to 5 MB.

@@ -3,7 +3,8 @@ main = "src/index.ts"
 account_id = "841893af4dee7e52549a8adbef936100"
 compatibility_date = "2026-08-28"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = true
+workers_dev = false
+preview_urls = false
 
 [vars]
 TENANT_ID = "cappys-electrical"
@@ -14,7 +15,7 @@ EILA_RUNTIME_URL = ""
 directory = "../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/twilio/*"]
+run_worker_first = ["/api/*", "/twilio/*", "/payments/*"]
 
 [[routes]]
 pattern = "cappys.blackholecapital.xyz"
@@ -40,16 +41,8 @@ max_batch_size = 10
 max_batch_timeout = 5
 
 [[services]]
-binding = "PAYME"
-service = "checkout-worker"
-
-[[services]]
 binding = "VIDEO"
 service = "blackhole-video-worker"
-
-[[services]]
-binding = "VOICE"
-service = "blackhole-voice-worker"
 
 [[analytics_engine_datasets]]
 binding = "ANALYTICS"

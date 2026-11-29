@@ -1,29 +1,23 @@
-# Cappy's Electrical
+# Cappy’s Electrical
 
-Simple operations dashboard for customers, voice-created estimates, recurring billing, PayMe/Stripe checkout, an AI receptionist, and the Cappy's Overwatch assistant.
+Cappy’s daily office runs on one Cloudflare Worker at `cappys.blackholecapital.xyz`. The two owners sign in with email and password. The Electric Ledger shows daily receipts, active plans, paid invoices and outstanding work on illustrated motorcycle gauges. Home brings together the shop instruments, reception inbox, upcoming visits and estimates awaiting review. Customers opens a searchable CRM with contact tiles, shop notes, invoices, estimates and caller history. Billing handles one-time invoices, recorded payments and recurring schedules.
 
-## Product principles
+Use Assistant to type or dictate instructions such as “write an invoice for $85” or “book a visit.” Cappy reviews the resulting form before saving. The optional Overwatch runtime answers business questions. Settings holds the original shop artwork, assistant portrait, customer-facing greetings, phone number and channel switches.
 
-- Four large primary controls: Home, Customers, Billing, Assistant
-- Estimates are dictated, reviewed, then explicitly approved before email
-- Recurring customers arrive through validated CSV import
-- Imported and manual bills remain pending until Cappy explicitly starts autopay
-- Stripe is the only business-specific payment credential
-- Shared voice/video/email credentials are consumed from Cloudflare Secrets Store \`default_secrets_store\`; secret values are never committed
-- Call-center and assistant capabilities connect through service bindings/adapters
+## Verification
 
-## Repository layout
+Use Node 22.12 or later.
 
-- web/ — deliberately simple React/Vite dashboard for Cappy.
-- worker/ — full-stack Cloudflare Worker, static dashboard binding, D1 migrations, queue consumer and EVC adapters.
-- scripts/bootstrap-blackhole.sh — idempotent Black Hole workspace provisioning and deployment.
-- customer-manifests/cappys.yaml — bootstrap declaration for the Cloudflare platform.
-- docs/ — architecture and deployment handoff.
+```bash
+npm ci
+npm run check
+npm test
+npm run build
+```
 
-## Local verification
+The Worker integration tests run locally with D1, an owner login and simulated provider events. Screenshots use fictional customer records.
 
-Run npm install, npm run check, npm test, and npm run build.
-
-## Deployment
-
-The source of truth is this repository. Use docs/DEPLOY.md for the one-command Black Hole deployment. The full-stack Worker deployment uses the included scripts/deploy-with-secrets-store.mjs, which resolves default_secrets_store without committing a store ID or reading any secret value.
+- [Desktop dashboard](docs/screenshots/shop-dashboard.jpg)
+- [Phone layouts](docs/screenshots/phone-workspace.jpg)
+- [Architecture and import behavior](docs/ARCHITECTURE.md)
+- [Production setup and release](docs/DEPLOY.md)
