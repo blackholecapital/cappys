@@ -51,7 +51,7 @@ const navigation = [
   { id: "assistant", label: "Assistant", Icon: Headphones },
 ] as const;
 const pages = {
-  home: "The Electric Ledger",
+  home: "Cappy’s Electric Ledger",
   customers: "Customer book",
   billing: "Billing",
   assistant: "Cappy’s assistant",
@@ -401,7 +401,7 @@ function Workspace({ email, logout }: { email: string; logout: () => Promise<voi
                 </span>
               )}
               <div>
-                <div className="kicker">{view === "home" ? today : "The Electric Ledger"}</div>
+                <div className="kicker">{view === "home" ? today : pages.home}</div>
                 <h1 className={view === "home" ? "ledger-title" : undefined}>{pages[view]}</h1>
               </div>
             </div>
